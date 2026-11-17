@@ -75,7 +75,6 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  /* brown-to-green wash over the leaf pattern; swap the image to change the texture */
   background:url('../assets/images/dashboard.svg') center / cover no-repeat;
 }
 

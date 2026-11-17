@@ -3,11 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import Brand from '../components/Brand';
 import usePageTitle from '../lib/usePageTitle';
-
-import '../styles/auth.css';
 import '../styles/style.css';
+import '../styles/auth.css';
 
-// letters (any language), spaces, . ' -   e.g. "Mary Ann", "Dela Cruz", "O'Neil"
 const NAME_RE = /^[\p{L}][\p{L}\s.'-]*$/u;
 
 export default function Login() {
