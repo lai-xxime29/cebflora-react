@@ -19,7 +19,7 @@
 }
 
 .ac-card {
-  width: 100%; max-width: 820px; box-sizing: border-box;
+  width: 100%; max-width: none; box-sizing: border-box; 
   background: #fff; color: var(--ac-text);
   border-radius: 10px; padding: 1.5rem 2.75rem 2.25rem;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
@@ -125,6 +125,16 @@
   font: 700 0.95rem Georgia, 'Times New Roman', serif; color: var(--ac-ink);
 }
 .ac-step-current { background: var(--ac-orange-soft); color: var(--ac-orange-ink); }
+
+/* The confirmation card should stay compact, not stretch */
+.ac-done { max-width: 820px; }
+
+/* Wide screens: three columns so fields don't stretch across the card */
+@media (min-width: 1100px) {
+  .ac-page { padding-left: 2rem; padding-right: 2rem; }
+  .ac-card { padding: 2rem 4rem 2.5rem; }
+  .ac-fields { grid-template-columns: repeat(3, 1fr); }
+}
 
 /* ---------- Phone ---------- */
 @media (max-width: 640px) {

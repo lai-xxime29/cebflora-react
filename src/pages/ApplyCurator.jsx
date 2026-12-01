@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabaseClient';
 import usePageTitle from '../lib/usePageTitle';
-import logo from '../assets/icons/ceblogo.png';
+import logo from '../assets/icons/ceblogo.svg';
 import '../styles/apply-curator.css';
 
+const PROOF_BUCKET = 'curator-proofs'; // private bucket, see curator-applications.sql
+const PROFILE_PATH = '/profile';
 const MAX_FILES = 3;
 const MAX_SIZE_MB = 5;
 const ACCEPTED = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -20,6 +23,25 @@ const EDUCATION = [
 
 const formatSize = (bytes) =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+// Storage keys should stay plain ASCII
+const safeName = (name) => name.replace(/[^a-zA-Z0-9._-]/g, '_');
+
+// Turn a Supabase / network error into something a person can act on
+function submitMessage(err) {
+  const text = err?.message ?? '';
+  if (err?.code === '23505') return 'You already have an application waiting for review.';
+  if (/bucket not found/i.test(text)) {
+    return 'Document uploads aren’t set up yet: create the private “curator-proofs” bucket (see curator-applications.sql).';
+  }
+  if (/row-level security|violates row/i.test(text)) {
+    return 'You don’t have permission to submit this application. Please sign in again and retry.';
+  }
+  if (/column .* does not exist|schema cache/i.test(text)) {
+    return 'The curator_applications table is missing columns: run curator-applications.sql in the Supabase SQL Editor.';
+  }
+  return text ? `Something went wrong while submitting. ${text}` : 'Something went wrong while submitting. Please try again.';
+}
 
 // Header shared by the form and the confirmation card.
 function Brand() {
@@ -58,9 +80,12 @@ export default function ApplyCurator() {
   const navigate = useNavigate();
   usePageTitle('CebFlora — Apply for Curator Status');
 
+  // Older accounts only have full_name, so fall back to splitting it
+  const nameWords = (profile?.full_name ?? '').trim().split(/\s+/).filter(Boolean);
+
   const [form, setForm] = useState({
-    firstName: profile?.first_name ?? '',
-    lastName: profile?.last_name ?? '',
+    firstName: profile?.first_name ?? nameWords[0] ?? '',
+    lastName: profile?.last_name ?? nameWords.slice(1).join(' '),
     birthDate: '',
     sex: '',
     contactNumber: '',
@@ -68,7 +93,7 @@ export default function ApplyCurator() {
     city: '',
     province: '',
     occupation: '',
-    organization: profile?.organization ?? '',
+    organization: '',
     education: '',
     expertise: '',
     reason: '',
@@ -76,6 +101,7 @@ export default function ApplyCurator() {
   const [files, setFiles] = useState([]);
   const [errors, setErrors] = useState({});
   const [fileError, setFileError] = useState('');
+  const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -134,6 +160,7 @@ export default function ApplyCurator() {
 
   const handleSubmit = async (ev) => {
     ev.preventDefault();
+    setSubmitError('');
     const e = validate();
     setErrors(e);
     const noFiles = files.length === 0;
@@ -146,14 +173,60 @@ export default function ApplyCurator() {
     }
 
     setSubmitting(true);
+    const uploaded = []; // storage paths, so they can be removed if the insert fails
     try {
-     
-      await new Promise((resolve) => setTimeout(resolve, 600)); // placeholder for the request
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      const userId = userData?.user?.id;
+      if (userError || !userId) throw new Error('You need to be signed in to apply.');
+
+      // The id is made here so the files can live in a folder named after the application
+      const applicationId = crypto.randomUUID();
+
+      // 1. Upload the proof documents: <user id>/<application id>/<n>-<file name>
+      for (const [i, file] of files.entries()) {
+        const path = `${userId}/${applicationId}/${i + 1}-${safeName(file.name)}`;
+        const { error: uploadError } = await supabase.storage
+          .from(PROOF_BUCKET)
+          .upload(path, file, { contentType: file.type, upsert: false });
+        if (uploadError) throw uploadError;
+        uploaded.push(path);
+      }
+
+      // 2. Save the application
+      const { error: insertError } = await supabase.from('curator_applications').insert({
+        id: applicationId,
+        user_id: userId,
+        affiliation: form.organization.trim() || form.occupation.trim(), // required column
+        proof_file_path: uploaded[0], // first file, kept for the original column
+        proof_file_paths: uploaded, // all files
+        first_name: form.firstName.trim(),
+        last_name: form.lastName.trim(),
+        birth_date: form.birthDate,
+        sex: form.sex,
+        contact_number: form.contactNumber.trim(),
+        email: form.email.trim(),
+        city: form.city.trim(),
+        province: form.province.trim(),
+        occupation: form.occupation.trim(),
+        education: form.education,
+        expertise: form.expertise.trim(),
+        reason: form.reason.trim(),
+        status: 'pending',
+      });
+      if (insertError) throw insertError;
+
       setSubmitted(true);
       window.scrollTo({ top: 0 });
     } catch (err) {
       console.error('Curator application failed:', err);
-      setFileError('Something went wrong while submitting. Please try again.');
+      if (uploaded.length) {
+        try {
+          await supabase.storage.from(PROOF_BUCKET).remove(uploaded); // don't leave orphan files behind
+        } catch {
+          /* nothing more to do */
+        }
+      }
+      setSubmitError(submitMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -195,7 +268,7 @@ export default function ApplyCurator() {
             <li className="ac-step">Account Updated</li>
           </ol>
 
-          <button type="button" className="ac-primary" onClick={() => navigate('/user-profile')}>
+          <button type="button" className="ac-primary" onClick={() => navigate(PROFILE_PATH)}>
             Return to Profile
           </button>
         </section>
@@ -245,7 +318,7 @@ export default function ApplyCurator() {
             <div className="ac-fields">
               <TextField id="ac-occupation" label="Occupation" value={form.occupation} onChange={set('occupation')} error={errors.occupation} />
               <TextField id="ac-organization" label="Institution / Organization (optional)" value={form.organization} onChange={set('organization')} />
-              <div className="ac-field ac-wide">
+              <div className="ac-field">
                 <label htmlFor="ac-education">Highest education</label>
                 <select id="ac-education" value={form.education} onChange={set('education')} aria-invalid={Boolean(errors.education)}>
                   <option value="">Select…</option>
@@ -296,8 +369,10 @@ export default function ApplyCurator() {
             {fileError && <span className="ac-error" role="alert">{fileError}</span>}
           </fieldset>
 
+          {submitError && <p className="ac-error" role="alert">{submitError}</p>}
+
           <div className="ac-actions">
-            <button type="button" className="ac-secondary" onClick={() => navigate('/user-profile')}>
+            <button type="button" className="ac-secondary" onClick={() => navigate(PROFILE_PATH)} disabled={submitting}>
               Cancel
             </button>
             <button type="submit" className="ac-primary" disabled={submitting}>
