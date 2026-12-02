@@ -7,6 +7,8 @@ import useBookmarks from '../lib/useBookmarks';
 import PlantCard from '../components/PlantCard';
 import SpecimenOfTheDay from '../components/SpecimenOfTheDay';
 import { CARD_FIELDS, SPECIMEN_FIELDS } from '../lib/plants';
+import '../styles/style.css';
+import '../styles/dashboard.css';
 
 const PAGE_SIZE = 8; // cards per page in "Continue where you left off"
 

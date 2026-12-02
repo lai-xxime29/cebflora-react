@@ -248,3 +248,26 @@
   gap: 12px;
 }
 
+
+/* ===== added: the box with the problem gets a red outline, its message sits right under it ===== */
+.auth-card input[aria-invalid="true"] {
+  border-color: #ff8a80;
+  box-shadow: 0 0 0 1px #ff8a80;
+}
+.auth-card input[aria-invalid="true"]:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 138, 128, 0.35);
+}
+.auth-card .checkbox-row input[aria-invalid="true"] {
+  outline: 2px solid #ff8a80;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+/* the card is text-align: justify, which stretches short error lines */
+.auth-card .field-error {
+  text-align: left;
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+/* under the checkbox there is no input margin to tuck the message into */
+.checkbox-row + .field-error { margin-top: 0; }

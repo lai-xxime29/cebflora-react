@@ -43,6 +43,14 @@
   line-height: 1.5;
   font-size: var(--font-size-15rem);
 }
+
+/* was an inline style in Landing.jsx; same values, now it can be resized on mobile */
+.hero .hero-note {
+  color: var(--color-text-muted);
+  margin-top: 30px;
+  font-size: 1.2rem;
+  font-family: var(--font-serif);
+}
 /* --------------------------------------------------------- */
 .navbar {
     display: flex !important;
@@ -532,33 +540,45 @@ footer .brand{
 }
 
 
-/* ----------------------NOTFINAL;DO NOT ALTER AS OF NOW----------------------------------- */
-
-
-@media (max-width: 768px) {
+/* =========================================================
+   MOBILE / TABLET
+   The desktop layout is built from pixel offsets (left: 140px, top: -170px, rotated labels...).
+   Below 924px the three "How it works" cards no longer fit in one row
+   (3 x 260px + gaps + padding), so every offset is switched off here and the page
+   becomes one clean column.
+   ========================================================= */
+@media (max-width: 924px) {
 
   /* ---------- navbar + hero ---------- */
-  .navbar { padding: 40px 25px; transform: none; }
+  .navbar { padding: 16px 20px; transform: none; }
+  .navbar .nav-actions { left: 0; font-size: 1rem; text-align: right; }
   .brand-logo { width: 44px; height: 44px; }
   .brand-name { font-size: 1.1rem; }
   .brand-tagline { font-size: 0.6rem; }
   .p { transform: none; font-size: 0.75rem; }
 
-  .hero { padding: 0 24px; min-height: 80dvh; }
+  .hero { padding: 24px 24px 56px; min-height: 80dvh; }
   .hero-content { max-width: 100%; margin: 0 auto; text-align: center; transform: none; }
-  /* .hero h1 { transform: none; font-size: clamp(2rem, 9vw, 3rem); } */
+  .hero h1 { transform: none; font-size: clamp(2.2rem, 10vw, 3.4rem); margin: 0 0 16px; }
   .hero p { font-size: 1rem; }
+  .hero .hero-note { margin-top: 24px; font-size: 1.05rem; }
 
-  /* ---------- "How CebFlora Works" cards ---------- */
-  .section1 { padding: 20px; min-height: auto; }
-  .h2-how { font-size: 2rem; top: 0; left: 0; }
-  .h2-ex  { top: 0; left: 0; }
-
+  /* ---------- shared: one column, never wider than a comfortable reading width ---------- */
   .trust-cards {
-    grid-template-columns: 1fr;   /* one card per row */
+    grid-template-columns: 1fr;
     gap: 32px;
     left: 0;
+    margin-top: 28px;
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
   }
+  .section1 { overflow-x: clip; }
+
+  /* ---------- "How CebFlora Works" cards ---------- */
+  .section1 { padding: 28px 20px 40px; min-height: auto; }
+  .h2-how { font-size: clamp(1.7rem, 8vw, 2.2rem); top: 0; left: 0; }
+  .h2-ex  { top: 0; left: 0; }
 
   /* cancel every desktop offset */
   .loc1, .loc2, .loc3,
@@ -569,10 +589,11 @@ footer .brand{
     left: 0;
     transform: none;
   }
-  .p-search, .p-learn, .p-save { padding: 0 12px; }
+  .loc:hover { transform: none; }          /* a hover-zoom sticks after a tap on phones */
+  .p-search, .p-learn, .p-save { padding: 0 12px; text-align: left; }
 
   /* flex column so every card has the same order: number, title, image, text */
-  .loc { display: flex; flex-direction: column; }
+  .loc { display: flex; flex-direction: column; gap: 8px; }
   .loc .h4 { order: 1; }
   .loc h3 { order: 2; }
   .loc .card-image-frame { order: 3; }
@@ -584,30 +605,85 @@ footer .brand{
     transform: none;
   }
 
-  /* ---------- "Rooted in Trust" + "Fully Experience" ---------- */
+  /* ---------- "Rooted in Trust" ---------- */
   .section2 { padding: 40px 20px; min-height: auto; }
   .h2-secmain, .p-secmain, .pos { top: 0; left: 0; }
-  .trust-card { left: 0; }
+  .p-secmain { margin-bottom: 0; }
+  .trust-card { left: 0; padding: 22px; }
+  .trust-card p { text-align: left; }
 
-  .h2loc { left: 0; top: 0; gap: 0; }
-  .sec3 { font-size: clamp(2.5rem, 12vw, 3.5rem); }
-  .sub { top: 0; left: 0; width: auto; font-size: 1.1rem; letter-spacing: 3px; text-align: left; }
+  /* ---------- "Fully experience" ---------- */
+  /* On desktop .h2loc is a flex ROW. On a phone that put "THE DIGITAL HERBARIUM" to the right of
+     "EXPERIENCE", off the edge of the screen. Stack it instead. */
+  .h2loc { display: block; left: 0; top: 0; gap: 0; }
+  .sec3 { font-size: clamp(1.9rem, 10vw, 3.5rem); line-height: 1.1; }
+  .sub {
+    display: block;
+    top: 0; left: 0;
+    width: auto;
+    margin-top: 14px;
+    font-size: clamp(0.85rem, 3.8vw, 1.2rem);
+    letter-spacing: 3px;
+    text-align: left;
+  }
 
-  .frame1, .frame2 { top: 0; bottom: 0; left: 0; width: 100%; }
+  /* each device image keeps its own box; the label moves OUT of the picture, centred just below it */
+  .frame1, .frame2 {
+    top: 0; bottom: 0; left: 0;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto 56px;
+  }
   .fstyle1, .fstyle2 {
     position: absolute;
-    top: auto; left: 12px; bottom: 12px;
+    top: 100%; bottom: auto;
+    left: 0; right: 0;
+    margin: 12px 0 0;
+    text-align: center;
     transform: none;
-    font-size: 1rem;
+    font-size: clamp(0.85rem, 3.8vw, 1.1rem);
     letter-spacing: 3px;
   }
 
-  /* decorative vertical text and line don't fit on a phone */
-  .fstyle3, .v-line { display: none; }
+  /* the vertical text becomes a normal centred caption; only the decorative line is dropped */
+  .fstyle3-wrap { margin-top: -20px; }
+  .fstyle3 {
+    position: static;
+    transform: none;
+    left: auto; top: auto;
+    width: auto;
+    white-space: normal;
+    text-align: center;
+    font-size: clamp(0.8rem, 3.4vw, 1rem);
+    letter-spacing: 2px;
+    line-height: 1.8;
+    margin: 0;
+  }
+  .v-line { display: none; }
+
+  /* ---------- closing call to action ---------- */
+  .section4 { padding: 64px 20px; }
+  .fstyle { font-size: clamp(1.5rem, 7vw, 2rem); }
+  .pstyle { font-size: 1.15rem; bottom: 0; margin: 8px 0 24px; }
 
   /* ---------- footer ---------- */
   footer { padding: 32px 24px; gap: 28px; }
-  footer .footer-col { flex: 1 1 140px; }          /* two columns per row */
+  footer .footer-col { flex: 1 1 140px; }             /* two columns per row */
   footer .footer-col:first-child { flex: 0 0 100%; }  /* logo gets its own row */
   footer .footer-bottom { top: 0; }
+}
+
+/* small phones */
+@media (max-width: 400px) {
+  .navbar { padding: 12px 16px; }
+  .hero { padding: 16px 16px 48px; }
+  .section1, .section2 { padding-left: 16px; padding-right: 16px; }
+  .section4 { padding-left: 16px; padding-right: 16px; }
+  footer { padding: 28px 16px; }
+}
+
+/* people who turn animations off at the system level */
+@media (prefers-reduced-motion: reduce) {
+  .hero { animation: none; }
+  .loc, .loc1, .loc2, .loc3, .trust-card, .navbar .nav-actions { transition: none; }
 }

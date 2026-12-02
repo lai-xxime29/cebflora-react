@@ -6,12 +6,13 @@ import { useAuth } from '../context/AuthContext';
 import useBookmarks from '../lib/useBookmarks';
 import StatusBadge from '../components/StatusBadge';
 import { cap, displayName, isWebUrl, linksOf, monthYear, photosOf } from '../lib/plants';
-
+import '../styles/style.css';
+import '../styles/plants.css';
 function Section({ title, children }) {
   return (
     <>
       <h4 className="label">{title}</h4>
-      <p className={children ? undefined : 'empty-text'}>{children || 'Not provided yet.'}</p>
+      <p className={children ? 'prose' : 'empty-text'}>{children || 'Not provided yet.'}</p>
     </>
   );
 }
@@ -84,6 +85,8 @@ export default function PlantDetail() {
   const mainPhoto = photos[Math.min(active, photos.length - 1)];
   const thumbs = photos.map((p, i) => ({ ...p, i })).filter((p) => p.i !== active);
   const links = linksOf(plant);
+  const extras = (Array.isArray(plant.additional_info) ? plant.additional_info : [])
+    .filter((x) => x && x.title && x.body);
 
   const isOwner = plant.created_by === profile.id;
   const canEdit = isOwner || profile.role === 'admin';
@@ -188,6 +191,10 @@ export default function PlantDetail() {
             <Fact label="Genus" value={plant.genus} />
             <Fact label="Species" value={plant.species} />
           </div>
+
+          {extras.map((x, i) => (
+            <Section key={`${i}-${x.title}`} title={x.title}>{x.body}</Section>
+          ))}
         </div>
       </div>
     </>

@@ -20,7 +20,7 @@ export default function Landing() {
             filter, and study local species from anywhere.
           </p>
           <Link to="/login" className="btn btn-primary">Start Your Journey</Link>
-          <p style={{ color: 'var(--color-text-muted)', marginTop: 30, fontSize: '1.2rem', fontFamily: 'var(--font-serif)' }}>
+          <p className="hero-note">
             One account to save plants, or apply to become a curator.
           </p>
         </div>
@@ -84,7 +84,7 @@ export default function Landing() {
         </div>
       </section> 
 
-        <section className="section2">
+        <section className="section2 section-experience">
           <h2 className="sec3 h2loc">
             FULLY <br />EXPERIENCE<br />
             <span className="sub">THE DIGITAL HERBARIUM</span>
@@ -96,7 +96,7 @@ export default function Landing() {
             <div className="card-image-frame2 frame2">
               <h3 className="fstyle2">ON YOUR DESKTOP</h3>
             </div>
-            <div>
+            <div className="fstyle3-wrap">
               <h3 className="fstyle3">BROWSE  ⑉ FILTER  ⑉ VIEW PLANT RECORDS ANYTIME</h3>
             </div>
           </div>
