@@ -3,23 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import '../styles/bookmarks.css';
 
-// Placeholder data shown until real bookmarks are available from the backend.
-// Replace with profile.bookmarks (or a fetch) once that exists. Each item:
+// Bookmarks come from profile.bookmarks (or a fetch once that exists). Each item:
 // { id, localName, scientificName, family, location, imageUrl }
-const DEMO_BOOKMARKS = Array.from({ length: 8 }, (_, i) => ({
-  id: i + 1,
-  localName: 'Local Name',
-  scientificName: 'Scientific Name',
-  family: 'Family plant',
-  location: 'Location',
-  imageUrl: '',
-}));
+// If there are none, the empty-state message is shown (no placeholder cards).
 
 export default function MyBookmarkedPlants() {
   const { profile } = useAuth();
   const navigate = useNavigate();
 
-  const [items, setItems] = useState(profile?.bookmarks ?? DEMO_BOOKMARKS);
+  const [items, setItems] = useState(profile?.bookmarks ?? []);
 
   // Local only for now: hook this up to your bookmark API to persist removals.
   const removeBookmark = (id) => setItems((list) => list.filter((p) => p.id !== id));
@@ -27,8 +19,18 @@ export default function MyBookmarkedPlants() {
   return (
     <div className="bm-page">
       <div className="bm-top">
-        <button type="button" className="bm-back" onClick={() => navigate('/profile')}>
-          ← Back to profile
+        <button
+          type="button"
+          className="bm-back"
+          aria-label="Back to profile"
+          title="Back to profile"
+          onClick={() => navigate('/profile')}
+        >
+          <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="20" cy="20" r="16" />
+            <path d="M28 20H12" />
+            <path d="M19 12l-8 8 8 8" />
+          </svg>
         </button>
         <h1 className="bm-heading">My Bookmarked Plants</h1>
       </div>

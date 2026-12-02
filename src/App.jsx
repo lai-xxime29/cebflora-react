@@ -12,6 +12,7 @@ import PlantDetail from './pages/PlantDetail';
 import ManagePlants from './pages/ManagePlants';
 import PlantEdit from './pages/PlantEdit';
 import UserProfile from './pages/UserProfile';
+import ApplyCurator from './pages/ApplyCurator';
 import ComingSoon from './pages/ComingSoon';
 import AdminApp from './admin/AdminApp';
 import MyBookmarkedPlants from './pages/MyBookmarkedPlants';
@@ -41,7 +42,7 @@ export default function App() {
           <Route path="/compare" element={<ComingSoon title="Compare Specimens" />} />
           <Route path="/quiz" element={<ComingSoon title="Taxonomy Quiz" />} />
           <Route path="/profile" element={<UserProfile />} />
-          <Route path="/apply-curator" element={<ComingSoon title="Apply to become a Curator" />} />
+          <Route path="/apply-curator" element={<ApplyCurator />} />
           <Route path="/my-bookmarked-plants" element={<MyBookmarkedPlants />} />
           <Route path="/institution-profile" element={<InstitutionProfile />} />
         </Route>

@@ -143,7 +143,7 @@
   color: #f5b13c; font-size: 1rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
 }
 .col-left h4.label { text-align: right; }
-.col-left p { text-align: justify; }
+.col-left p, .col-right p { text-align: justify; }
 
 .col-left h1 { margin: 0; text-align: right; font-family: var(--font-serif); font-size: clamp(2.2rem, 4vw, 3.2rem); color: #fff; }
 .col-left .sci { margin-bottom: 26px; text-align: right; font-size: 1.35rem; font-style: italic; color: #a8b3a2; }
@@ -243,7 +243,7 @@
 @media (max-width: 1100px) {
   .detail { grid-template-columns: 1fr; gap: 8px; }
   .col-left h1, .col-left .sci, .col-left h4.label { text-align: left; }
-  .col-left p { text-align: left; }
+  .col-left p, .col-right p { text-align: left; }
   .col-center { order: -1; margin-bottom: 12px; }
 }
 

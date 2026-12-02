@@ -122,6 +122,8 @@ export default function PlantDetail() {
           <Section title="Habitat">{plant.habitat}</Section>
           <Section title="Source collection">{plant.source_collection}</Section>
           <Section title="Local uses">{plant.local_uses}</Section>
+          <Section title="Ecology">{plant.ecology}</Section>
+          <Section title="Cultivation">{plant.cultivation}</Section>
         </div>
 
         {/* ---------- center column ---------- */}
@@ -173,6 +175,7 @@ export default function PlantDetail() {
         <div className="col-right">
           <Section title="Description">{plant.description}</Section>
           <Section title="Identifying features">{plant.identifying_features}</Section>
+          <Section title="Biology">{plant.biology}</Section>
 
           <h4 className="label">Taxonomy</h4>
           <div className="tax-grid">
