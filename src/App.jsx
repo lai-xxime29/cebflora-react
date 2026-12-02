@@ -11,8 +11,12 @@ import SavedPlants from './pages/SavedPlants';
 import PlantDetail from './pages/PlantDetail';
 import ManagePlants from './pages/ManagePlants';
 import PlantEdit from './pages/PlantEdit';
+import BrowseTaxonomy from './pages/BrowseTaxonomy';
+import CompareSpecimens from './pages/CompareSpecimens';
+import TaxonPage from './pages/TaxonPage';  
 import UserProfile from './pages/UserProfile';
 import ComingSoon from './pages/ComingSoon';
+import SearchResults from './pages/SearchResults';
 import AdminApp from './admin/AdminApp';
 import MyBookmarkedPlants from './pages/MyBookmarkedPlants';
 import InstitutionProfile from './pages/InstitutionProfile';
@@ -33,12 +37,14 @@ export default function App() {
       {/* Signed-in users (any role) */}
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
+          <Route path="/search" element={<SearchResults />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/saved" element={<SavedPlants />} />
           <Route path="/plants/:id" element={<PlantDetail />} />
           <Route path="/curators" element={<ComingSoon title="Community" />} />
-          <Route path="/taxonomy" element={<ComingSoon title="Browse Taxonomy" />} />
-          <Route path="/compare" element={<ComingSoon title="Compare Specimens" />} />
+          <Route path="/taxonomy" element={<BrowseTaxonomy/>} />
+          <Route path="/compare" element={<CompareSpecimens />} />
+          <Route path="/taxonomy/:rank" element={<TaxonPage />} />
           <Route path="/quiz" element={<ComingSoon title="Taxonomy Quiz" />} />
           <Route path="/profile" element={<UserProfile />} />
           <Route path="/apply-curator" element={<ComingSoon title="Apply to become a Curator" />} />
@@ -47,8 +53,8 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* Curators + admins only */}
-      <Route element={<ProtectedRoute allowedRoles={['curator', 'admin']} />}>
+      {/* Curators*/}
+      <Route element={<ProtectedRoute allowedRoles={['curator']} />}>
         <Route element={<DashboardLayout />}>
           <Route path="/manage" element={<ManagePlants />} />
           <Route path="/manage/new" element={<PlantEdit />} />
@@ -60,6 +66,7 @@ export default function App() {
       <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
         <Route element={<DashboardLayout />}>
           <Route path="/admin-review" element={<ComingSoon title="Curator Applications" />} />
+          <Route path="/admin/*" element={<AdminApp />} />
         </Route>
       </Route>
 

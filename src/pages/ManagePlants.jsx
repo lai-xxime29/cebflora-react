@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { cap, displayName, timeAgo } from '../lib/plants';
+import '../styles/style.css';
+import '../styles/plants.css';
 
 const ACTIVITY_TEXT = {
   pending:   (n) => `Submitted ${n}, awaiting verification`,

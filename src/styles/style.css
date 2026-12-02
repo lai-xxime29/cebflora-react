@@ -6,9 +6,11 @@
   --color-accent-lime: #b5e28c;
   --color-accent-olive: #bec442;
   --color-accent-ygreen:#c9e265;
+  --color-accent-green: #9bbf3f;
   --color-accent-yellow: #ffde59;
   --color-accent-dyellow: #ffbd59;
-  --color-accent-dgreen: #294b29;
+  --color-accent-mgreen: #294b29;
+  --color-accent-dgreen: #051d06;
   --color-accent-lgreen: #f3fbeb;
   --color-text-light: #f4f4ef;
   --color-text-muted: #a9b8a5;
@@ -141,7 +143,7 @@ input[type="password"] {
 input[type="text"]:focus,
 input[type="email"]:focus,
 input[type="password"]:focus {
-  border-color: white;
+  border-color: #9bbf3f;
 }
 
 input::placeholder { color: var(--color-text-muted); }

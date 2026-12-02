@@ -1,8 +1,12 @@
-import { useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { House, Users, SlidersHorizontal, FileSearch, Gamepad2, Settings, Bell, Search, Sprout } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  House, Users, SlidersHorizontal, FileSearch, Gamepad2, Settings, Bell, Search, Sprout,
+  ChevronLeft, ChevronRight,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import usePageTitle from '../lib/usePageTitle';
+import { describeError } from '../lib/errors';
 import logo from '../assets/icons/ceblogo.svg';
 
 // One place to add / rename sidebar pages. `roles` limits who sees an item.
@@ -16,6 +20,9 @@ const NAV_ITEMS = [
 ];
 const SETTINGS_ITEM = { path: '/profile', label: 'Settings', Icon: Settings };
 
+// Same breakpoint as the @media rule in dashboard.css
+const isMobile = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 800px)').matches;
+
 // Which sidebar item should light up for the current URL
 function activePath(pathname, from) {
   if (pathname.startsWith('/manage')) return '/manage';
@@ -28,6 +35,7 @@ function activePath(pathname, from) {
 function titleFor(pathname) {
   if (pathname === '/dashboard') return 'Home';
   if (pathname === '/saved') return 'Saved Plants';
+  if (pathname === '/search') return 'Search Results';
   if (pathname.startsWith('/plants/')) return 'Plant Information';
   if (pathname === '/manage') return 'Manage Plants';
   if (pathname === '/manage/new') return 'Add Plant';
@@ -59,7 +67,18 @@ export default function DashboardLayout() {
   const { profile, logOut } = useAuth();
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
+  const [searchParams] = useSearchParams();
+  const urlQuery = searchParams.get('q') ?? '';
+
   const [openPanel, setOpenPanel] = useState(null); // 'notif' | 'account' | null
+  const [panelError, setPanelError] = useState('');
+  const [collapsed, setCollapsed] = useState(isMobile); // starts collapsed on phones
+  const [query, setQuery] = useState(pathname === '/search' ? urlQuery : '');
+
+  // keep the search box in step with the URL (back/forward buttons, shared links)
+  useEffect(() => {
+    if (pathname === '/search') setQuery(urlQuery);
+  }, [pathname, urlQuery]);
 
   const pageTitle = titleFor(pathname);
   usePageTitle(`CebFlora — ${pageTitle}`);
@@ -67,12 +86,33 @@ export default function DashboardLayout() {
   const navItems = NAV_ITEMS.filter((i) => !i.roles || i.roles.includes(profile?.role));
   const current = activePath(pathname, state?.from);
 
-  const togglePanel = (name) => setOpenPanel((p) => (p === name ? null : name));
-  const goTo = (path) => { setOpenPanel(null); navigate(path); };
+  const togglePanel = (name) => {
+    setPanelError('');
+    setOpenPanel((p) => (p === name ? null : name));
+  };
+  const goTo = (path) => {
+    setOpenPanel(null);
+    setPanelError('');
+    if (isMobile()) setCollapsed(true); // close the drawer after choosing a page
+    navigate(path);
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const term = query.trim();
+    setOpenPanel(null);
+    navigate(term ? `/search?q=${encodeURIComponent(term)}` : '/search');
+  };
 
   const handleLogOut = async () => {
-    await logOut();
-    navigate('/login');
+    setPanelError('');
+    try {
+      const result = await logOut();
+      if (result?.error) throw result.error; // in case logOut returns { error } instead of throwing
+      navigate('/login');
+    } catch (err) {
+      setPanelError(describeError(err, 'logging out'));
+    }
   };
 
   // Avatar: shows an image if profile.avatar_url is a web address,
@@ -80,12 +120,30 @@ export default function DashboardLayout() {
   const initial = (profile?.full_name || profile?.email || '?').charAt(0).toUpperCase();
   const hasImage = profile?.avatar_url?.startsWith('http');
 
-  return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <img className="sidebar-logo" src={logo} alt="CebFlora" />
+  const toggleLabel = collapsed ? 'Expand navigation' : 'Collapse navigation';
 
-        <nav className="sidebar-nav">
+  return (
+    <div className={`app-shell${collapsed ? ' nav-collapsed' : ''}`}>
+      {/* phones only (hidden by CSS on desktop): tap outside the drawer to close it */}
+      {!collapsed && <div className="sidebar-backdrop" onClick={() => setCollapsed(true)} aria-hidden="true" />}
+
+      <aside className={`sidebar${collapsed ? ' collapsed' : ''}`}>
+        <button
+          type="button"
+          className="sidebar-toggle"
+          aria-label={toggleLabel}
+          aria-expanded={!collapsed}
+          aria-controls="sidebar-nav"
+          title={toggleLabel}
+          onClick={() => setCollapsed((c) => !c)}
+        >
+          <img src={logo} alt="" />
+          <span className="toggle-badge" aria-hidden="true">
+            {collapsed ? <ChevronRight size={14} strokeWidth={3} /> : <ChevronLeft size={14} strokeWidth={3} />}
+          </span>
+        </button>
+
+        <nav className="sidebar-nav" id="sidebar-nav">
           {navItems.map((item) => (
             <NavItem key={item.path} item={item} active={current === item.path} onClick={() => goTo(item.path)} />
           ))}
@@ -101,10 +159,18 @@ export default function DashboardLayout() {
         <header className="topbar">
           <span className="page-title">{pageTitle}</span>
 
-          <div className="search-box">
-            <Search size={20} />
-            <input type="text" placeholder="Search plant details..." />
-          </div>
+          <form className="search-box" role="search" onSubmit={handleSearch}>
+            <button type="submit" className="search-submit" aria-label="Search">
+              <Search size={20} />
+            </button>
+            <input
+              type="text"
+              placeholder="Search plant details..."
+              aria-label="Search plant details"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </form>
 
           <button type="button" className="icon-btn" aria-label="Notifications" onClick={() => togglePanel('notif')}>
             <Bell size={26} fill="currentColor" />
@@ -125,10 +191,10 @@ export default function DashboardLayout() {
             <div className="dropdown-panel">
               <div className="dropdown-email">{profile?.email}</div>
               <div className="dropdown-item" onClick={() => goTo('/profile')}>⚙ Settings</div>
-              <div className="dropdown-item">◐ Switch Theme</div>
               <div className="dropdown-item">ⓘ Help and feedback</div>
               <hr style={{ borderColor: 'rgba(0,0,0,0.1)' }} />
               <div className="dropdown-item" onClick={handleLogOut}>↪ Log Out</div>
+              {panelError && <p className="dropdown-error" role="alert">{panelError}</p>}
             </div>
           )}
         </header>
