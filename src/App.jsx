@@ -15,6 +15,7 @@ import ApplyCurator from './pages/ApplyCurator';
 import ComingSoon from './pages/ComingSoon';
 import MyBookmarkedPlants from './pages/MyBookmarkedPlants';
 import InstitutionProfile from './pages/InstitutionProfile';
+import CuratorProfile from './pages/CuratorProfile';
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/apply-curator" element={<ApplyCurator />} />
           <Route path="/my-bookmarked-plants" element={<MyBookmarkedPlants />} />
           <Route path="/institution-profile" element={<InstitutionProfile />} />
+          <Route path="/curators/:id" element={<CuratorProfile />} />
         </Route>
       </Route>
 
