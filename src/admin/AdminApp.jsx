@@ -10,8 +10,8 @@ import ApplicationDetail from './pages/ApplicationDetail';
 import Records from './pages/Records';
 import RecordDetail from './pages/RecordDetail';
 import Roles from './pages/Roles';
+import AdminUserProfile from './pages/AdminUserProfile';
 import RoleList from './pages/RoleList';
-import UserProfile from './pages/UserProfile';
 import Report from './pages/Report';
 
 // Mount this at <Route path="/admin/*" element={<AdminApp />} />
@@ -110,7 +110,7 @@ function Shell({ me }) {
             <Route path="records/:id" element={<RecordDetail />} />
             <Route path="roles" element={<Roles />} />
             <Route path="roles/:role" element={<RoleList />} />
-            <Route path="users/:id" element={<UserProfile />} />
+            <Route path="users/:id" element={<AdminUserProfile />} />
             <Route path="report" element={<Report />} />
             <Route path="*" element={<NotFound what="page" to={CONFIG.BASE} label="Back to overview" />} />
           </Routes>
