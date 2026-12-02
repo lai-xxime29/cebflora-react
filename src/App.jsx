@@ -33,8 +33,6 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/coming-soon" element={<ComingSoon />} />
-      {/* Admin interface: has its own login + admin check, and its own layout */}
-      <Route path="/admin/*" element={<AdminApp />} />
 
       {/* Signed-in users (any role) */}
       <Route element={<ProtectedRoute />}>
@@ -56,8 +54,8 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* Curators + admins only */}
-      <Route element={<ProtectedRoute allowedRoles={['curator', 'admin']} />}>
+      {/* Curators*/}
+      <Route element={<ProtectedRoute allowedRoles={['curator']} />}>
         <Route element={<DashboardLayout />}>
           <Route path="/manage" element={<ManagePlants />} />
           <Route path="/manage/new" element={<PlantEdit />} />
@@ -69,6 +67,7 @@ export default function App() {
       <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
         <Route element={<DashboardLayout />}>
           <Route path="/admin-review" element={<ComingSoon title="Curator Applications" />} />
+          <Route path="/admin/*" element={<AdminApp />} />
         </Route>
       </Route>
 
