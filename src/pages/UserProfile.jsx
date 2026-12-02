@@ -412,7 +412,8 @@ export default function Profile() {
             Bookmarked Plants
           </button>
 
-          {hasPending ? (
+          {/* Verified curators don't need to apply again */}
+          {!isVerified && (hasPending ? (
             <button type="button" className="ps-apply" disabled title="Your application is being reviewed">
               Pending Application
             </button>
@@ -420,7 +421,7 @@ export default function Profile() {
             <button type="button" className="ps-apply" onClick={() => navigate('/apply-curator')}>
               Apply For Curator Status
             </button>
-          )}
+          ))}
 
           {isVerified && (
             <div className="ps-verified" aria-label="Verified account">
