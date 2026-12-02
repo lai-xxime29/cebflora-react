@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CONFIG, ST, same } from '../adminConfig';
-import { db } from '../adminDb';
-import { Badge, Empty, PageState, useLoad } from '../ui';
+import { CONFIG, ST, same } from '../lib/adminConfig';
+import { db } from '../lib/adminDb';
+import { Badge, Empty, PageState, useLoad } from '../components/ui';
 
 const TABS = [[ST.pending, 'Pending'], [ST.approved, 'Approved'], [ST.rejected, 'Declined'], ['all', 'All']];
 

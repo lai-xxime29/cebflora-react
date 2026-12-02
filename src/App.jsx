@@ -20,7 +20,7 @@ import SearchResults from './pages/SearchResults';
 import MyBookmarkedPlants from './pages/MyBookmarkedPlants';
 import InstitutionProfile from './pages/InstitutionProfile';
 import CuratorProfile from './pages/CuratorProfile';
-import AdminApp from './admin/AdminApp';
+import AdminApp from './pages/AdminApp';
 import UserProfile from './pages/UserProfile';
 
 

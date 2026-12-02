@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { CONFIG, ST } from '../adminConfig';
-import { db } from '../adminDb';
-import { PageState, useLoad } from '../ui';
+import { CONFIG, ST } from '../lib/adminConfig';
+import { db } from '../lib/adminDb';
+import { PageState, useLoad } from '../components/ui';
 
 export default function Overview() {
   const st = useLoad(async () => {

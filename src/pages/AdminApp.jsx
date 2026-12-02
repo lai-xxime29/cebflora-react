@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import './admin.css';
-import { CONFIG } from './adminConfig';
-import { db } from './adminDb';
-import { AdminUIProvider, NotFound, useAdminUI } from './ui';
-import Overview from './pages/Overview';
-import Applications from './pages/Applications';
-import ApplicationDetail from './pages/ApplicationDetail';
-import Records from './pages/Records';
-import RecordDetail from './pages/RecordDetail';
-import Roles from './pages/Roles';
-import AdminUserProfile from './pages/AdminUserProfile';
-import RoleList from './pages/RoleList';
-import Report from './pages/Report';
+import { CONFIG } from '../lib/adminConfig';
+import { db } from '../lib/adminDb';
+import { AdminUIProvider, NotFound, useAdminUI } from '../components/ui';
+import Overview from '../pages/Overview';
+import Applications from '../pages/Applications';
+import ApplicationDetail from '../pages/ApplicationDetail';
+import Records from '../pages/Records';
+import RecordDetail from '../pages/RecordDetail';
+import Roles from '../pages/Roles';
+import AdminUserProfile from '../pages/AdminUserProfile';
+import RoleList from '../pages/RoleList';
+import Report from '../pages/Report';
+import '../styles/admin.css';
+
 
 // Mount this at <Route path="/admin/*" element={<AdminApp />} />
 export default function AdminApp() {

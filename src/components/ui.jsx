@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { STATUS_LABEL, roleLabel } from './adminConfig';
+import { STATUS_LABEL, roleLabel } from '../lib/adminConfig';
 
 /* ---------- toast + confirm dialog, available to every admin page ---------- */
 const Ctx = createContext(null);

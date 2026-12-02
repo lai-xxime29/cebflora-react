@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CONFIG, ROLE_TABS, ST, roleLabel, same } from '../adminConfig';
-import { db } from '../adminDb';
-import { Badge, Empty, NotFound, PageState, RoleBadge, useAdminUI, useLoad } from '../ui';
-
+import { CONFIG, ROLE_TABS, ST, roleLabel, same } from '../lib/adminConfig';
+import { db } from '../lib/adminDb';
+import { Badge, Empty, NotFound, PageState, RoleBadge, useAdminUI, useLoad } from '../components/ui';
 
 export default function AdminUserProfile() {
   const { id } = useParams();

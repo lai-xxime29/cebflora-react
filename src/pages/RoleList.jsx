@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
-import { CONFIG, ROLE_TABS, same } from '../adminConfig';
-import { db } from '../adminDb';
-import { Badge, Empty, NotFound, PageState, RoleBadge, useLoad } from '../ui';
+import { CONFIG, ROLE_TABS, same } from '../lib/adminConfig';
+import { db } from '../lib/adminDb';
+import { Badge, Empty, NotFound, PageState, RoleBadge, useLoad } from '../components/ui';
 
 export default function RoleList() {
   const { role } = useParams();

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { CONFIG, ROLE_TABS } from '../adminConfig';
-import { db } from '../adminDb';
-import { PageState, useLoad } from '../ui';
+import { CONFIG, ROLE_TABS } from '../lib/adminConfig';
+import { db } from '../lib/adminDb';
+import { PageState, useLoad } from '../components/ui';
 
 export default function Roles() {
   const st = useLoad(() => db.users());
