@@ -85,6 +85,10 @@ export default function Profile() {
   // How many published plants this user has bookmarked (null = loading or failed)
   const [bookmarkCount, setBookmarkCount] = useState(null);
 
+  // The user's curator application state (pending = waiting for review, approved = verified)
+  const [hasPending, setHasPending] = useState(false);
+  const [hasApproved, setHasApproved] = useState(false);
+
   // Deleting the account
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
@@ -139,6 +143,27 @@ export default function Profile() {
         if (cancelled) return;
         if (error) console.error('Could not count bookmarks:', error);
         setBookmarkCount(error ? null : count ?? 0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Does this user already have an application waiting for review?
+  useEffect(() => {
+    if (!userId) return undefined;
+    let cancelled = false;
+    supabase
+      .from('curator_applications')
+      .select('status')
+      .eq('user_id', userId)
+      .in('status', ['pending', 'approved'])
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) console.error('Could not check curator application:', error);
+        const statuses = (data ?? []).map((a) => a.status);
+        setHasPending(statuses.includes('pending'));
+        setHasApproved(statuses.includes('approved'));
       });
     return () => {
       cancelled = true;
@@ -334,7 +359,7 @@ export default function Profile() {
     ? new Date(row.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     : '—';
   const hasPhoto = row.avatar_url?.startsWith('http');
-  const isVerified = Boolean(row.is_verified);
+  const isVerified = Boolean(row.is_verified) || row.role === 'curator' || hasApproved;
   const canDelete = confirmText.trim().toUpperCase() === 'DELETE';
   // Organization and About need two columns on profiles; hide them until they exist
   const hasDetails = 'organization' in row && 'about' in row;
@@ -387,9 +412,15 @@ export default function Profile() {
             Bookmarked Plants
           </button>
 
-          <button type="button" className="ps-apply" onClick={() => navigate('/apply-curator')}>
-            Apply For Curator Status
-          </button>
+          {hasPending ? (
+            <button type="button" className="ps-apply" disabled title="Your application is being reviewed">
+              Pending Application
+            </button>
+          ) : (
+            <button type="button" className="ps-apply" onClick={() => navigate('/apply-curator')}>
+              Apply For Curator Status
+            </button>
+          )}
 
           {isVerified && (
             <div className="ps-verified" aria-label="Verified account">
