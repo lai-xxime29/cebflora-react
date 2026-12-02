@@ -113,7 +113,8 @@
 .result-card {
   display: flex; align-items: center; gap: 24px;
   margin-bottom: 20px; padding: 22px;
-  background: #f0fae6; color: #14251a; border-radius: 18px;
+  background: #f0fae6; color: #14251a; 
+  border-radius: 18px;
   cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .result-card:hover, .result-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); outline: none; }

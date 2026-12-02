@@ -20,9 +20,6 @@ import SearchResults from './pages/SearchResults';
 import AdminApp from './admin/AdminApp';
 import MyBookmarkedPlants from './pages/MyBookmarkedPlants';
 import InstitutionProfile from './pages/InstitutionProfile';
-import AdminApp from './admin/AdminApp';
-import MyBookmarkedPlants from './pages/MyBookmarkedPlants';
-import InstitutionProfile from './pages/InstitutionProfile';
 
 export default function App() {
   return (

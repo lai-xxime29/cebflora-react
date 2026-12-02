@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { cap, displayName, photosOf } from '../lib/plants';
 import { BROWSE_FIELDS, plural } from '../lib/taxonomy';
+import { describeError } from '../lib/errors';
 import '../styles/taxonomy.css';
 
 const LIMIT = 50;
@@ -49,27 +50,47 @@ export default function SearchResults() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!q) { setResults([]); setLoading(false); return undefined; }
+    if (!q) { setResults([]); setError(''); setLoading(false); return undefined; }
+
+    // characters that would break the filter text are turned into spaces
+    const term = q.replace(/[,()%*\\"]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!term) {
+      setResults([]);
+      setLoading(false);
+      setError(`“${q}” has only special characters in it. Search with letters or numbers, like a plant name.`);
+      return undefined;
+    }
+
     let cancelled = false;
     setLoading(true);
     setError('');
 
-    // characters that would break the filter text are turned into spaces
-    const term = q.replace(/[,()%*\\"]/g, ' ').trim();
     const filter = SEARCH_COLUMNS.map((c) => `${c}.ilike.%${term}%`).join(',');
 
-    supabase.from('plants')
-      .select(BROWSE_FIELDS)
-      .eq('status', 'published')
-      .or(filter)
-      .order('scientific_name')
-      .limit(LIMIT)
-      .then(({ data, error: err }) => {
+    (async () => {
+      try {
+        const { data, error: err, status } = await supabase.from('plants')
+          .select(BROWSE_FIELDS)
+          .eq('status', 'published')
+          .or(filter)
+          .order('scientific_name')
+          .limit(LIMIT);
+
         if (cancelled) return;
-        if (err) setError(err.message);
-        else setResults(data ?? []);
-        setLoading(false);
-      });
+        if (err) {
+          setResults([]);
+          setError(describeError(err, 'searching plants', status));
+        } else {
+          setResults(data ?? []);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setResults([]);
+        setError(describeError(err, 'searching plants'));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
 
     return () => { cancelled = true; };
   }, [q]);
@@ -78,15 +99,21 @@ export default function SearchResults() {
 
   return (
     <>
+      {loading && <h1 className="results-title">Searching…</h1>}
       {!loading && !error && (
         <h1 className="results-title">{plural(results.length, 'result')} for “{q}”</h1>
       )}
-      {loading && <h1 className="results-title">Searching…</h1>}
-      {error && <p className="error-banner">{error}</p>}
+      {!loading && error && (
+        <>
+          <h1 className="results-title">Couldn’t search for “{q}”</h1>
+          <p className="error-banner" role="alert">{error}</p>
+        </>
+      )}
 
       {!loading && !error && results.length === 0 && (
         <div className="result-empty">
-          No plants matched that search. Check the spelling or try a local name instead.
+          No search results: no published plant matches “{q}” in its local name, scientific name, family,
+          genus, order, class, phylum or ecological zone. Check the spelling or try a local name instead.
         </div>
       )}
 
