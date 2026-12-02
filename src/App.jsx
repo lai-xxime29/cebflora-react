@@ -14,14 +14,15 @@ import PlantEdit from './pages/PlantEdit';
 import BrowseTaxonomy from './pages/BrowseTaxonomy';
 import CompareSpecimens from './pages/CompareSpecimens';
 import TaxonPage from './pages/TaxonPage';  
-import UserProfile from './pages/UserProfile';
 import ApplyCurator from './pages/ApplyCurator';
 import ComingSoon from './pages/ComingSoon';
 import SearchResults from './pages/SearchResults';
-import AdminApp from './admin/AdminApp';
 import MyBookmarkedPlants from './pages/MyBookmarkedPlants';
 import InstitutionProfile from './pages/InstitutionProfile';
 import CuratorProfile from './pages/CuratorProfile';
+import AdminApp from './admin/AdminApp';
+import UserProfile from './pages/UserProfile';
+
 
 export default function App() {
   return (
@@ -63,11 +64,11 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* Admins only */}
+      {/* Admins only. AdminApp has its own layout, so it sits OUTSIDE DashboardLayout. */}
       <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+        <Route path="/admin/*" element={<AdminApp />} />
         <Route element={<DashboardLayout />}>
           <Route path="/admin-review" element={<ComingSoon title="Curator Applications" />} />
-          <Route path="/admin/*" element={<AdminApp />} />
         </Route>
       </Route>
 
