@@ -7,13 +7,18 @@ import ResetPassword from './pages/ResetPassword';
 import Login from './pages/Login';
 import VerifyEmail from './pages/VerifyEmail';
 import Dashboard from './pages/Dashboard';
+
 import SavedPlants from './pages/SavedPlants';
 import PlantDetail from './pages/PlantDetail';
 import ManagePlants from './pages/ManagePlants';
 import PlantEdit from './pages/PlantEdit';
 import UserProfile from './pages/UserProfile';
-import ComingSoon from './pages/ComingSoon';
+import BrowseTaxonomy from './pages/BrowseTaxonomy';
+import CompareSpecimens from './pages/CompareSpecimens';
 import Quiz from './pages/Quiz';
+
+
+import ComingSoon from './pages/ComingSoon';
 
 import AdminApp from './admin/AdminApp';
 import InstitutionProfile from './pages/InstitutionProfile';
@@ -38,10 +43,11 @@ export default function App() {
           <Route path="/saved" element={<SavedPlants />} />
           <Route path="/plants/:id" element={<PlantDetail />} />
           <Route path="/curators" element={<ComingSoon title="Community" />} />
-          <Route path="/taxonomy" element={<ComingSoon title="Browse Taxonomy" />} />
-          <Route path="/compare" element={<ComingSoon title="Compare Specimens" />} />
-          <Route path="/quiz" element={<Quiz title="Taxonomy Quiz" />} />
+          <Route path="/taxonomy" element={<BrowseTaxonomy />} />
+          <Route path="/compare" element={<CompareSpecimens />} />
+          <Route path="/quiz" element={<Quiz/>} />
           <Route path="/profile" element={<UserProfile />} />
+          
           <Route path="/apply-curator" element={<ComingSoon title="Apply to become a Curator" />} />
           {/* Old address, kept so existing links and bookmarks still work */}
           <Route path="/my-bookmarked-plants" element={<Navigate to="/saved" replace />} />
