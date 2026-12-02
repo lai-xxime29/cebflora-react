@@ -15,6 +15,7 @@ import BrowseTaxonomy from './pages/BrowseTaxonomy';
 import CompareSpecimens from './pages/CompareSpecimens';
 import TaxonPage from './pages/TaxonPage';  
 import UserProfile from './pages/UserProfile';
+import ApplyCurator from './pages/ApplyCurator';
 import ComingSoon from './pages/ComingSoon';
 import SearchResults from './pages/SearchResults';
 import AdminApp from './admin/AdminApp';
@@ -47,7 +48,7 @@ export default function App() {
           <Route path="/taxonomy/:rank" element={<TaxonPage />} />
           <Route path="/quiz" element={<ComingSoon title="Taxonomy Quiz" />} />
           <Route path="/profile" element={<UserProfile />} />
-          <Route path="/apply-curator" element={<ComingSoon title="Apply to become a Curator" />} />
+          <Route path="/apply-curator" element={<ApplyCurator />} />
           <Route path="/my-bookmarked-plants" element={<MyBookmarkedPlants />} />
           <Route path="/institution-profile" element={<InstitutionProfile />} />
         </Route>
