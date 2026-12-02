@@ -11,18 +11,12 @@ import SavedPlants from './pages/SavedPlants';
 import PlantDetail from './pages/PlantDetail';
 import ManagePlants from './pages/ManagePlants';
 import PlantEdit from './pages/PlantEdit';
-import BrowseTaxonomy from './pages/BrowseTaxonomy';
-import CompareSpecimens from './pages/CompareSpecimens';
-import TaxonPage from './pages/TaxonPage';  
-import ApplyCurator from './pages/ApplyCurator';
-import ComingSoon from './pages/ComingSoon';
-import SearchResults from './pages/SearchResults';
-import MyBookmarkedPlants from './pages/MyBookmarkedPlants';
-import InstitutionProfile from './pages/InstitutionProfile';
-import CuratorProfile from './pages/CuratorProfile';
-import AdminApp from './pages/AdminApp';
 import UserProfile from './pages/UserProfile';
+import ComingSoon from './pages/ComingSoon';
+import Quiz from './pages/Quiz';
 
+import AdminApp from './admin/AdminApp';
+import InstitutionProfile from './pages/InstitutionProfile';
 
 export default function App() {
   return (
@@ -34,29 +28,29 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/coming-soon" element={<ComingSoon />} />
+      {/* Admin interface: has its own login + admin check, and its own layout */}
+      <Route path="/admin/*" element={<AdminApp />} />
 
       {/* Signed-in users (any role) */}
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
-          <Route path="/search" element={<SearchResults />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/saved" element={<SavedPlants />} />
           <Route path="/plants/:id" element={<PlantDetail />} />
           <Route path="/curators" element={<ComingSoon title="Community" />} />
-          <Route path="/taxonomy" element={<BrowseTaxonomy/>} />
-          <Route path="/compare" element={<CompareSpecimens />} />
-          <Route path="/taxonomy/:rank" element={<TaxonPage />} />
-          <Route path="/quiz" element={<ComingSoon title="Taxonomy Quiz" />} />
+          <Route path="/taxonomy" element={<ComingSoon title="Browse Taxonomy" />} />
+          <Route path="/compare" element={<ComingSoon title="Compare Specimens" />} />
+          <Route path="/quiz" element={<Quiz title="Taxonomy Quiz" />} />
           <Route path="/profile" element={<UserProfile />} />
-          <Route path="/apply-curator" element={<ApplyCurator />} />
-          <Route path="/my-bookmarked-plants" element={<MyBookmarkedPlants />} />
+          <Route path="/apply-curator" element={<ComingSoon title="Apply to become a Curator" />} />
+          {/* Old address, kept so existing links and bookmarks still work */}
+          <Route path="/my-bookmarked-plants" element={<Navigate to="/saved" replace />} />
           <Route path="/institution-profile" element={<InstitutionProfile />} />
-          <Route path="/curators/:id" element={<CuratorProfile />} />
         </Route>
       </Route>
 
-      {/* Curators*/}
-      <Route element={<ProtectedRoute allowedRoles={['curator']} />}>
+      {/* Curators + admins only */}
+      <Route element={<ProtectedRoute allowedRoles={['curator', 'admin']} />}>
         <Route element={<DashboardLayout />}>
           <Route path="/manage" element={<ManagePlants />} />
           <Route path="/manage/new" element={<PlantEdit />} />
@@ -64,9 +58,8 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* Admins only. AdminApp has its own layout, so it sits OUTSIDE DashboardLayout. */}
+      {/* Admins only */}
       <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-        <Route path="/admin/*" element={<AdminApp />} />
         <Route element={<DashboardLayout />}>
           <Route path="/admin-review" element={<ComingSoon title="Curator Applications" />} />
         </Route>

@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { CONFIG } from '../lib/adminConfig';
-import { db } from '../lib/adminDb';
-import { AdminUIProvider, NotFound, useAdminUI } from '../components/ui';
-import Overview from '../pages/Overview';
-import Applications from '../pages/Applications';
-import ApplicationDetail from '../pages/ApplicationDetail';
-import Records from '../pages/Records';
-import RecordDetail from '../pages/RecordDetail';
-import Roles from '../pages/Roles';
-import AdminUserProfile from '../pages/AdminUserProfile';
-import RoleList from '../pages/RoleList';
-import Report from '../pages/Report';
-import '../styles/admin.css';
-
+import './admin.css';
+import { CONFIG } from './adminConfig';
+import { db } from './adminDb';
+import { AdminUIProvider, NotFound, useAdminUI } from './ui';
+import Overview from './pages/Overview';
+import AdminUserProfile from "./pages/AdminUserProfile";
+import Applications from './pages/Applications';
+import ApplicationDetail from './pages/ApplicationDetail';
+import Records from './pages/Records';
+import RecordDetail from './pages/RecordDetail';
+import Roles from './pages/Roles';
+import RoleList from './pages/RoleList';
+import Report from './pages/Report';
 
 // Mount this at <Route path="/admin/*" element={<AdminApp />} />
 export default function AdminApp() {
@@ -105,13 +104,13 @@ function Shell({ me }) {
         <main className="content-area" ref={main} tabIndex={-1}>
           <Routes>
             <Route index element={<Overview />} />
+            <Route path="users/:id" element={<AdminUserProfile />} />
             <Route path="applications" element={<Applications />} />
             <Route path="applications/:id" element={<ApplicationDetail />} />
             <Route path="records" element={<Records />} />
             <Route path="records/:id" element={<RecordDetail />} />
             <Route path="roles" element={<Roles />} />
             <Route path="roles/:role" element={<RoleList />} />
-            <Route path="users/:id" element={<AdminUserProfile />} />
             <Route path="report" element={<Report />} />
             <Route path="*" element={<NotFound what="page" to={CONFIG.BASE} label="Back to overview" />} />
           </Routes>

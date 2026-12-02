@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CONFIG, SCHEMA, ST, same } from '../lib/adminConfig';
 import { db } from '../lib/adminDb';
-import { Badge, NotFound, PageState, useAdminUI, useLoad } from '../components/ui';
+import { Badge, NotFound, PageState, useAdminUI, useLoad } from './ui';
 
 export default function RecordDetail() {
   const { id } = useParams();
