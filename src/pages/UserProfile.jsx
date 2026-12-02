@@ -403,12 +403,12 @@ export default function Profile() {
               <dd>{memberSince}</dd>
             </div>
             <div>
-              <dt><Link to="/saved">Bookmarked species</Link></dt>
+              <dt><Link to="/saved" state={{ from: 'profile' }}>Bookmarked species</Link></dt>
               <dd>{bookmarkCount ?? '—'}</dd>
             </div>
           </dl>
 
-          <button type="button" className="ps-bookmarks" onClick={() => navigate('/saved')}>
+          <button type="button" className="ps-bookmarks" onClick={() => navigate('/saved', { state: { from: 'profile' } })}>
             Bookmarked Plants
           </button>
 

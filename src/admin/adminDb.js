@@ -44,6 +44,21 @@ function makeSupabaseDb() {
       const { data } = await sb.auth.getSession();
       const patch = { [A.status]: status, [A.reviewedBy]: data.session ? data.session.user.id : null, [A.reviewedAt]: new Date().toISOString() };
       ok(await sb.from(A.table).update(patch).eq(A.id, id));
+
+      // Approving an application also makes the applicant a curator.
+      if (status === ST.approved) {
+        const appRows = ok(await sb.from(A.table).select(A.user).eq(A.id, id).limit(1));
+        const userId = appRows[0] && appRows[0][A.user];
+        if (userId) {
+          const userRows = ok(await sb.from(U.table).select(U.role).eq(U.id, userId).limit(1));
+          const current = userRows[0] && userRows[0][U.role];
+          // Only promote plain users, never touch admins, institutions or existing curators
+          if (current && !['admin', 'institution', 'curator'].includes(current)) {
+            const done = ok(await sb.from(U.table).update({ [U.role]: 'curator' }).eq(U.id, userId).select());
+            if (!done.length) throw new Error('The application was approved, but the role was not saved. Check the admin policies in supabase-admin.sql.');
+          }
+        }
+      }
     },
     async setRole(userId, role) {
       const rows = ok(await sb.from(U.table).update({ [U.role]: role }).eq(U.id, userId).select());
@@ -110,7 +125,15 @@ function makeDemoDb() {
     records: () => wait(clone(records)),
     views: (from, to) => wait(views.filter(v => (!from || v.at.slice(0, 10) >= from) && (!to || v.at.slice(0, 10) <= to))),
     viewCount: id => wait(views.filter(v => same(v.curator, id)).length),
-    setAppStatus: (id, s) => { apps.find(a => same(a.id, id)).status = s; return wait(); },
+    setAppStatus: (id, s) => {
+      const a = apps.find(a => same(a.id, id));
+      a.status = s;
+      if (s === ST.approved) {
+        const u = users.find(u => same(u.id, a.userId));
+        if (u && u.role === 'user') u.role = 'curator';
+      }
+      return wait();
+    },
     setRole: (id, r) => { users.find(u => same(u.id, id)).role = r; return wait(); },
     setRecordStatus: (id, s) => { records.find(r => same(r.id, id)).status = s; return wait(); },
     setVerified: (id, v) => { records.find(r => same(r.id, id)).verified = v; return wait(); },
