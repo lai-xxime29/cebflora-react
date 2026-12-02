@@ -63,7 +63,7 @@ export default function SavedPlants() {
         <h1 className="bm-heading">My Bookmarked Plants</h1>
       </div>
 
-      {error && <p className="bm-error" role="alert">{error}</p>}
+      {error && <p className="ps-notice error" role="alert" style={{ marginTop: 16 }}>{error}</p>}
 
       {loading ? (
         <p className="bm-count" role="status">Loading…</p>
