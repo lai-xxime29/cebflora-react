@@ -24,10 +24,11 @@
 .bm-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .bm-heading { margin: 0; font-size: 1.9rem; font-weight: 700; color: var(--color-accent-ygreen); }
 .bm-back {
-  background: transparent; cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 700;
-  color: var(--bm-green); border: 1px solid var(--bm-green); border-radius: 10px; padding: 0.45rem 0.9rem;
+  background: transparent; cursor: pointer; border: 0; padding: 0; line-height: 0;
+  color: #fff; border-radius: 50%; display: inline-grid; place-items: center;
 }
-.bm-back:hover { background: rgba(255, 255, 255, 0.07); }
+.bm-back svg { display: block; }
+.bm-back:hover { color: var(--bm-green); }
 .bm-count { margin: 1.25rem 0 1rem; font-weight: 700; font-size: 1.1rem; color: #fff; }
 
 /* ---------- Grid of cards ---------- */
