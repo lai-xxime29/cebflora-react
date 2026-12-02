@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CONFIG, isoDay, same } from '../lib/adminConfig';
 import { db } from '../lib/adminDb';
-import { Empty, PageState, useAdminUI, useLoad } from '../components/ui';
+import { Empty, PageState, useAdminUI, useLoad } from './ui';
 
 const defaultRange = () => ({ from: isoDay(new Date(Date.now() - 29 * 86400000)), to: isoDay(new Date()) });
 

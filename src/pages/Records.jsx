@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CONFIG, ST, same } from '../lib/adminConfig';
+import { CONFIG, ST, same } from '../adminConfig';
 import { db } from '../lib/adminDb';
-import { Badge, Empty, PageState, useLoad } from '../components/ui';
+import { Badge, Empty, PageState, useLoad } from './ui';
 
 const TABS = [['all', 'All'], [ST.published, 'Published'], [ST.draft, 'Drafts']];
 
