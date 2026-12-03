@@ -9,7 +9,6 @@ import usePageTitle from '../lib/usePageTitle';
 import { describeError } from '../lib/errors';
 import { useNotifications, timeAgo } from '../lib/useNotifications';
 import HelpSafetyModal from '../components/HelpSafetyModal';
-import AdminHelpSafetyModal from '../admin/pages/AdminHelpSafetyModal';
 import logo from '../assets/icons/ceblogo.svg';
 
 // One place to add / rename sidebar pages. `roles` limits who sees an item.
@@ -246,7 +245,14 @@ export default function DashboardLayout() {
             <div className="dropdown-panel">
               <div className="dropdown-email">{profile?.email}</div>
               <div className="dropdown-item" onClick={() => goTo('/profile')}>⚙ Settings</div>
-              <div className="dropdown-item" onClick={() => { setOpenPanel(null); setHelpOpen(true); }}>
+              <div
+                className="dropdown-item"
+                onClick={() => {
+                  setOpenPanel(null);
+                  if (profile?.role === 'admin') navigate('/admin/help'); // admins review reports on the admin Help & Safety page
+                  else setHelpOpen(true);
+                }}
+              >
                 ⓘ Help and feedback
               </div>
               <hr style={{ borderColor: 'rgba(0,0,0,0.1)' }} />
@@ -261,11 +267,7 @@ export default function DashboardLayout() {
         </main>
       </div>
 
-      {profile?.role === 'admin' ? (
-        <AdminHelpSafetyModal open={helpOpen} onClose={() => setHelpOpen(false)} />
-      ) : (
-        <HelpSafetyModal open={helpOpen} onClose={() => setHelpOpen(false)} />
-      )}
+      {profile?.role !== 'admin' && <HelpSafetyModal open={helpOpen} onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }

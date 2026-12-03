@@ -13,7 +13,8 @@ import Roles from './pages/Roles';
 import AdminUserProfile from './pages/AdminUserProfile';
 import Report from './pages/Report';
 import { supabase } from '../lib/supabaseClient';
-import AdminHelpSafetyModal from './pages/AdminHelpSafetyModal';
+import HelpSafety from './pages/HelpSafety';
+import HelpSafetyDetail from './pages/HelpSafetyDetail';
 
 // Mount this at <Route path="/admin/*" element={<AdminApp />} />
 export default function AdminApp() {
@@ -60,17 +61,20 @@ const TITLES = [
   [/^\/applications\/.+/, 'Review Application'], [/^\/applications/, 'Manage User Approval'],
   [/^\/records\/.+/, 'Manage Plant Records'], [/^\/records/, 'Manage Plant Records'],
   [/^\/roles/, 'Manage User Roles'], [/^\/users\/.+/, 'User Profile'],
-  [/^\/report/, 'Views Report']
+  [/^\/report/, 'Views Report'],
+  [/^\/help\/.+/, 'Review Report'], [/^\/help/, 'Help & Safety']
 ];
+
+const HELP_ICON = 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v5M12 16v.01';
 
 const NAV = [
   ['/applications', 'User Approval', 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6'],
   ['/records', 'Plant Records', 'M12 21V11M12 11C12 6 8 4 4 4c0 4 2 7 8 7zM12 14c0-4 3-6 8-6 0 4-3 7-8 6z'],
   ['/roles', 'User Roles', 'M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-3-1.5-5-4-5.8M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z'],
-  ['/report', 'Views Report', 'M4 20V10M10 20V4M16 20v-7M22 20H2']
+  ['/report', 'Views Report', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  ['/help', 'Help & Safety', HELP_ICON]
 ];
 
-const HELP_ICON = 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v5M12 16v.01';
 const CHEVRON_LEFT = 'M15 6l-6 6 6 6';
 const CHEVRON_RIGHT = 'M9 6l6 6-6 6';
 const NAV_COLLAPSED_KEY = 'adm-nav-collapsed';
@@ -83,7 +87,21 @@ const STATS = [
 ];
 
 /* The four counters under the page title. They reload whenever a page calls refreshStats(). */
-function StatsBar() {
+/* Reports still waiting for an admin decision (null until loaded, or when the reports table can't be read). */
+function usePendingReports() {
+  const { statsKey } = useAdminUI();
+  const [count, setCount] = useState(null);
+  useEffect(() => {
+    if (db.demo) return undefined;
+    let live = true;
+    supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending')
+      .then(({ count: n, error }) => { if (live && !error) setCount(n || 0); });
+    return () => { live = false; };
+  }, [statsKey]);
+  return count;
+}
+
+function StatsBar({ reports }) {
   const { statsKey } = useAdminUI();
   const [s, setS] = useState(null);
   useEffect(() => {
@@ -96,6 +114,7 @@ function StatsBar() {
       {STATS.map(([key, label, path]) => (
         <Link key={key} to={CONFIG.BASE + path}><b>{s ? s[key] : '-'}</b> {label}</Link>
       ))}
+      <Link to={CONFIG.BASE + '/help'}><b>{reports === null ? '-' : reports}</b> Pending Reports</Link>
     </nav>
   );
 }
@@ -107,8 +126,6 @@ function Shell({ me }) {
   const main = useRef();
   const menuRef = useRef();
   const [menu, setMenu] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [pendingReports, setPendingReports] = useState(0);
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(NAV_COLLAPSED_KEY) === '1'; } catch { return false; }
   });
@@ -134,14 +151,7 @@ function Shell({ me }) {
     try { localStorage.setItem(NAV_COLLAPSED_KEY, next ? '1' : '0'); } catch { /* storage unavailable: the choice just won't be remembered */ }
   }
 
-  // Red badge on Help & Safety = reports still waiting for a decision. Reloads after the popup closes.
-  useEffect(() => {
-    if (db.demo || helpOpen) return undefined;
-    let live = true;
-    supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending')
-      .then(({ count, error }) => { if (live && !error) setPendingReports(count || 0); });
-    return () => { live = false; };
-  }, [helpOpen]);
+  const pendingReports = usePendingReports(); // red badge on Help & Safety + the Pending Reports counter
 
   async function logout() {
     setMenu(false);
@@ -166,23 +176,19 @@ function Shell({ me }) {
           </span>
         </button>
         {NAV.map(([path, label, d]) => (
-          <NavLink key={path} to={CONFIG.BASE + path} className={({ isActive }) => 'adm-nav' + (isActive ? ' active' : '')}>
+          <NavLink
+            key={path}
+            to={CONFIG.BASE + path}
+            className={({ isActive }) => 'adm-nav' + (isActive ? ' active' : '')}
+            aria-label={path === '/help' && pendingReports > 0 ? `Help and Safety, ${pendingReports} pending reports` : undefined}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg><span>{label}</span>
+            {path === '/help' && pendingReports > 0 && (
+              <span className="adm-nav-badge" aria-hidden="true">{pendingReports > 9 ? '9+' : pendingReports}</span>
+            )}
           </NavLink>
         ))}
         <div className="adm-spacer" />
-        <div className="adm-nav-divider" aria-hidden="true" />
-        <button
-          type="button"
-          className="adm-nav"
-          aria-haspopup="dialog"
-          aria-label={pendingReports > 0 ? `Help and Safety, ${pendingReports} pending reports` : 'Help and Safety'}
-          onClick={() => setHelpOpen(true)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={HELP_ICON} /></svg>
-          <span>Help &amp; Safety</span>
-          {pendingReports > 0 && <span className="adm-nav-badge" aria-hidden="true">{pendingReports > 9 ? '9+' : pendingReports}</span>}
-        </button>
         <div className="adm-gear" ref={menuRef}>
           <button type="button" className="adm-gear-btn" aria-label="Settings" aria-haspopup="true" aria-expanded={menu} onClick={() => setMenu(m => !m)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
@@ -205,7 +211,7 @@ function Shell({ me }) {
             {me.avatar ? <img src={me.avatar} alt="" /> : initials}
           </Link>
         </header>
-        <StatsBar />
+        <StatsBar reports={pendingReports} />
         <main className="adm-content" ref={main} tabIndex={-1}>
           <ErrorBoundary key={pathname}>
           <Routes>
@@ -218,13 +224,14 @@ function Shell({ me }) {
             <Route path="roles/:role" element={<Roles />} />
             <Route path="users/:id" element={<AdminUserProfile />} />
             <Route path="report" element={<Report />} />
+            <Route path="help" element={<HelpSafety />} />
+            <Route path="help/:id" element={<HelpSafetyDetail />} />
             <Route path="*" element={<NotFound what="page" to={CONFIG.BASE} label="Back to admin home" />} />
           </Routes>
           </ErrorBoundary>
         </main>
       </div>
 
-      <AdminHelpSafetyModal open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 }
