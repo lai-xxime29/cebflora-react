@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Bookmark } from 'lucide-react';
+import { ArrowLeft, Bookmark, Maximize2, X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import useBookmarks from '../lib/useBookmarks';
@@ -34,12 +34,12 @@ export default function PlantDetail() {
 
   const [plant, setPlant] = useState(null);
   const [state, setState] = useState('loading'); // loading | ready | missing | error
-  const [active, setActive] = useState(0);
+  const [viewing, setViewing] = useState(null); // index of the maximized photo, or null
 
   useEffect(() => {
     let cancelled = false;
     setState('loading');
-    setActive(0);
+    setViewing(null);
 
     supabase.from('plants')
       .select('*, plant_media(*), verifier:profiles!plants_verified_by_fkey(full_name)')
@@ -64,6 +64,18 @@ export default function PlantDetail() {
     return () => { cancelled = true; };
   }, [id, profile.id]);
 
+  useEffect(() => {
+    if (viewing === null) return;
+    const onKey = (e) => { if (e.key === 'Escape') setViewing(null); };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [viewing]);
+
   if (state === 'loading') return <p className="muted-note">Loading…</p>;
 
   if (state !== 'ready') {
@@ -82,8 +94,9 @@ export default function PlantDetail() {
   }
 
   const photos = photosOf(plant);
-  const mainPhoto = photos[Math.min(active, photos.length - 1)];
-  const thumbs = photos.map((p, i) => ({ ...p, i })).filter((p) => p.i !== active);
+  const mainPhoto = photos[0];
+  const thumbs = photos.slice(1).map((p, i) => ({ ...p, i: i + 1 }));
+  const viewedPhoto = viewing !== null ? photos[viewing] : null;
   const links = linksOf(plant);
   const extras = (Array.isArray(plant.additional_info) ? plant.additional_info : [])
     .filter((x) => x && x.title && x.body);
@@ -131,14 +144,24 @@ export default function PlantDetail() {
 
         {/* ---------- center column ---------- */}
         <div className="col-center">
-          <div className={`gallery-main${mainPhoto ? '' : ' empty'}`}>
-            {mainPhoto && <img src={mainPhoto.url} alt={displayName(plant)} />}
-          </div>
+          {mainPhoto ? (
+            <button
+              type="button"
+              className="gallery-main zoomable"
+              aria-label="Maximize photo"
+              onClick={() => setViewing(0)}
+            >
+              <img src={mainPhoto.url} alt={displayName(plant)} />
+              <span className="zoom-hint"><Maximize2 size={16} /></span>
+            </button>
+          ) : (
+            <div className="gallery-main empty" />
+          )}
 
           {thumbs.length > 0 && (
             <div className="gallery-thumbs">
               {thumbs.map((t) => (
-                <button key={t.id ?? t.url} type="button" className="thumb" onClick={() => setActive(t.i)}>
+                <button key={t.id ?? t.url} type="button" className="thumb" aria-label={`Maximize photo ${t.i + 1}`} onClick={() => setViewing(t.i)}>
                   <img src={t.url} alt={`${displayName(plant)} photo ${t.i + 1}`} />
                 </button>
               ))}
@@ -197,6 +220,24 @@ export default function PlantDetail() {
           ))}
         </div>
       </div>
+
+      {viewedPhoto && (
+        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setViewing(null)}>
+          <button
+            type="button"
+            className="circle-btn lightbox-close"
+            aria-label="Close photo"
+            onClick={() => setViewing(null)}
+          >
+            <X size={22} />
+          </button>
+          <img
+            src={viewedPhoto.url}
+            alt={displayName(plant)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </>
   );
 }

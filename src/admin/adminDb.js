@@ -67,7 +67,8 @@ function makeSupabaseDb() {
 
   const reviewer = async () => { const { data } = await sb.auth.getSession(); return data.session ? data.session.user.id : null; };
 
-    const setRole = async (userId, role) => {
+  // Role changes go through a database function (admins only), because the browser cannot UPDATE profiles directly.
+  const setRole = async (userId, role) => {
     const { error } = await sb.rpc('admin_set_role', { target_user: userId, new_role: role });
     if (error) throw error;
   };
@@ -123,13 +124,9 @@ function makeSupabaseDb() {
       if (error) { if (missing(error)) return 0; throw error; } return n || 0;
     },
 
-    // Approving also makes the applicant a curator, so they can use Manage Plants right away.
+    // The browser only records the decision. When the status becomes approved, the database makes the
+    // applicant a curator and sends the notification (trigger notify_application_decision in Supabase).
     async decideApplication(app, status) {
-      if (status === ST.approved) {
-        const cur = ok(await sb.from(U.table).select(U.role).eq(U.id, app.userId).limit(1));
-        const role = cur && cur[0] ? cur[0][U.role] : null;
-        if (role !== CONFIG.ADMIN_ROLE && role !== CONFIG.INSTITUTION_ROLE) await setRole(app.userId, CONFIG.CURATOR_ROLE);
-      }
       await setAppStatus(app.id, status);
     },
     setRole,
@@ -212,8 +209,12 @@ function makeDemoDb() {
     activity: () => wait(buildEvents({ users, apps, plants: records, views, logs })),
     views: (from, to) => wait(views.filter(v => (!from || v.at.slice(0, 10) >= from) && (!to || v.at.slice(0, 10) <= to))),
     viewCount: id => wait(views.filter(v => same(v.curator, id)).length),
-    async decideApplication(app, status) {
-      await setAppStatus(app.id, status);
+    decideApplication(a, status) {
+      const target = find(apps, a.id); if (!target) return fail('Application not found.');
+      target.status = status; target.reviewedAt = new Date().toISOString();
+      const u = find(users, a.userId);
+      if (status === ST.approved && u && u.role !== 'admin' && u.role !== 'institution') u.role = 'curator';
+      return wait();
     },
     setRole(id, role) { const u = find(users, id); if (!u) return fail('User not found.'); u.role = role; return wait(); },
     deleteUser(id) { const i = users.findIndex(u => same(u.id, id)); if (i < 0) return fail('User not found.'); users.splice(i, 1); return wait(); },

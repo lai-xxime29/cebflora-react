@@ -43,7 +43,7 @@ const ICON = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
 };
 
-function Field({ id, label, value, onChange, disabled, textarea = false, wide = false, maxLength }) {
+function Field({ id, label, value, onChange, disabled, textarea = false, wide = false, maxLength, placeholder }) {
   const Tag = textarea ? 'textarea' : 'input';
   return (
     <div className={`ps-field${wide ? ' ps-wide' : ''}`}>
@@ -54,6 +54,7 @@ function Field({ id, label, value, onChange, disabled, textarea = false, wide = 
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         maxLength={maxLength}
+        placeholder={placeholder}
         {...(textarea ? { rows: 3 } : { type: 'text' })}
       />
     </div>
@@ -403,12 +404,12 @@ export default function Profile() {
               <dd>{memberSince}</dd>
             </div>
             <div>
-              <dt><Link to="/saved">Bookmarked species</Link></dt>
+              <dt><Link to="/saved" state={{ from: 'profile' }}>Bookmarked species</Link></dt>
               <dd>{bookmarkCount ?? '—'}</dd>
             </div>
           </dl>
 
-          <button type="button" className="ps-bookmarks" onClick={() => navigate('/saved')}>
+          <button type="button" className="ps-bookmarks" onClick={() => navigate('/saved', { state: { from: 'profile' } })}>
             Bookmarked Plants
           </button>
 
@@ -466,8 +467,8 @@ export default function Profile() {
               <Field id="ps-email" label="Email" value={row.email ?? ''} onChange={() => {}} disabled wide />
               {hasDetails ? (
                 <>
-                  <Field id="ps-org" label="Organization (optional)" value={form.organization} onChange={set('organization')} disabled={!editing} wide maxLength={120} />
-                  <Field id="ps-about" label="About you" value={form.about} onChange={set('about')} disabled={!editing} textarea wide maxLength={500} />
+                  <Field id="ps-org" label="Organization (optional)" value={form.organization} onChange={set('organization')} disabled={!editing} wide maxLength={120} placeholder={editing ? 'Where do you study or work?' : 'Not added yet'} />
+                  <Field id="ps-about" label="About you (optional)" value={form.about} onChange={set('about')} disabled={!editing} textarea wide maxLength={500} placeholder={editing ? 'Tell others a little about yourself (up to 500 characters)' : 'Nothing here yet. Click Edit details to add a short bio.'} />
                 </>
               ) : (
                 import.meta.env.DEV && (

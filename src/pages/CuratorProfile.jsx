@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { monthYear, photosOf } from '../lib/plants';
+import '../styles/curator.css';
 
 const PREVIEW_COUNT = 2;
 

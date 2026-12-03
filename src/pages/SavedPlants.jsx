@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import useBookmarks from '../lib/useBookmarks';
@@ -9,6 +9,9 @@ import '../styles/bookmarks.css';
 export default function SavedPlants() {
   const { profile } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Came from the profile page? Go back there. Otherwise (sidebar etc.) go home.
+  const backTo = location.state?.from === 'profile' ? '/profile' : '/dashboard';
   const { toggle } = useBookmarks();
 
   const [plants, setPlants] = useState([]);
@@ -50,9 +53,9 @@ export default function SavedPlants() {
         <button
           type="button"
           className="bm-back"
-          aria-label="Back to profile"
-          title="Back to profile"
-          onClick={() => navigate('/profile')}
+          aria-label={backTo === '/profile' ? 'Back to profile' : 'Back to home'}
+          title={backTo === '/profile' ? 'Back to profile' : 'Back to home'}
+          onClick={() => navigate(backTo)}
         >
           <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="20" cy="20" r="16" />

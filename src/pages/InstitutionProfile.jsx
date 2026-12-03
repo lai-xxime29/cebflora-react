@@ -1,45 +1,28 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient'; // adjust if your export has another name
 import '../styles/institution.css';
+import citLogo from '../assets/images/sealnew-copy.svg';
+import citCampus from '../assets/images/sunstar_2025-10-20_4pwzqq0c_CIT-U-campus.svg';
 
 const PAGE_SIZE = 48;
 
 
-const svgUri = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
-
-
-const scene = (sky, hillBack, hillFront, w = 800, h = 600) =>
-  svgUri(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">` +
-      `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="#f4fbff"/></linearGradient></defs>` +
-      `<rect width="${w}" height="${h}" fill="url(#s)"/>` +
-      `<g fill="#fff"><ellipse cx="${w * 0.2}" cy="${h * 0.2}" rx="${w * 0.09}" ry="${h * 0.05}"/><ellipse cx="${w * 0.62}" cy="${h * 0.16}" rx="${w * 0.1}" ry="${h * 0.06}"/></g>` +
-      `<path d="M0 ${h * 0.72} C${w * 0.25} ${h * 0.55} ${w * 0.5} ${h * 0.7} ${w} ${h * 0.6} L${w} ${h} L0 ${h}Z" fill="${hillBack}"/>` +
-      `<path d="M0 ${h * 0.82} C${w * 0.3} ${h * 0.7} ${w * 0.6} ${h * 0.9} ${w} ${h * 0.78} L${w} ${h} L0 ${h}Z" fill="${hillFront}"/>` +
-      `</svg>`
-  );
-
 const DEMO = {
   institution: {
     id: 'demo',
-    name: 'University of San Carlos',
-    location: 'Cebu City, Philippines',
+    name: 'Cebu Institute of Technology – University',
+    location: 'N. Bacalso Avenue, Cebu City, Philippines',
     short_description:
-      'A private Catholic university in Cebu City, administered by the Society of the Divine Word since 1935. It traces its roots to the Colegio de San Ildefonso, founded in 1595, became a university in 1948, and today runs five campuses, the largest of them in Talamban.',
-    website: 'https://www.usc.edu.ph',
-    logo_url: '', // add the official USC logo URL here; initials show until then
-    cover_url: scene('#bfe4ff', '#c8e17f', '#8aa300', 1120, 490), // replace with a campus photo URL
+      'Cebu Institute of Technology – University (CIT-U) is a private, non-sectarian university in Cebu City, known for its engineering, architecture and computer studies programs. Its main campus sits along N. Bacalso Avenue, where students and faculty take part in teaching, research and community projects, including documenting and caring for the plants found around Cebu.',
+    website: 'https://cit.edu',
+    logo_url: citLogo,
+    cover_url: citCampus,
     created_at: '2025-06-01T00:00:00Z',
   },
-  plants: [
-    { id: 'd1', scientific_name: 'Nypa fruticans', local_name: 'Nipa', family: 'Arecaceae', ecological_zone: 'mangrove', image: scene('#c6e8ff', '#9fcf7a', '#5e8f2d') },
-    { id: 'd2', scientific_name: 'Cocos nucifera', local_name: 'Lubi', family: 'Arecaceae', ecological_zone: 'coastal', image: scene('#b8dffc', '#d6e58a', '#9aa63a') },
-    { id: 'd3', scientific_name: 'Jasminum sambac', local_name: 'Sampaguita', family: 'Oleaceae', ecological_zone: 'lowland', image: scene('#d4ecff', '#c8e17f', '#7fa31e') },
-    { id: 'd4', scientific_name: 'Pterocarpus indicus', local_name: 'Narra', family: 'Fabaceae', ecological_zone: 'lowland', image: scene('#c2e3fb', '#b7d96f', '#6f9a1c') },
-    { id: 'd5', scientific_name: 'Rhizophora apiculata', local_name: 'Bakawan', family: 'Rhizophoraceae', ecological_zone: 'mangrove', image: scene('#bfe0f5', '#8fc48a', '#4f8a3c') },
-    { id: 'd6', scientific_name: 'Moringa oleifera', local_name: 'Malunggay', family: 'Moringaceae', ecological_zone: 'upland', image: scene('#cfe9ff', '#cfe58f', '#93ad2e') },
-  ],
+  // No sample plants: the catalogue shows its empty message. Add plant objects here to preview cards.
+  plants: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -76,6 +59,9 @@ const initialsOf = (name) =>
 // ---------------------------------------------------------------------------
 export default function InstitutionProfile() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  // go back one page; if the page was opened directly, fall back to Community
+  const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/curators'));
   // status: 'loading' | 'ready' | 'notfound' | 'error'
   const [state, setState] = useState({ status: 'loading' });
 
@@ -162,6 +148,10 @@ export default function InstitutionProfile() {
 
   return (
     <div className="ip-page">
+      <button type="button" className="circle-btn ip-back" aria-label="Go back" onClick={goBack}>
+        <ArrowLeft size={22} />
+      </button>
+
       {state.status === 'loading' && (
         <p className="ip-state" role="status">Loading institution…</p>
       )}
@@ -251,7 +241,7 @@ export default function InstitutionProfile() {
             <h2 id="ip-plants-title" className="ip-heading">Plant Catalogue</h2>
 
             {state.plants.length === 0 ? (
-              <p className="ip-empty">No published plants yet.</p>
+              <p className="ip-empty">There is no plant uploaded by this institution.</p>
             ) : (
               <>
                 <ul className="ip-plant-grid">
