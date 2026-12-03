@@ -14,6 +14,8 @@ import PlantEdit from './pages/PlantEdit';
 import UserProfile from './pages/UserProfile';
 import ComingSoon from './pages/ComingSoon';
 import Quiz from './pages/Quiz';
+import Community from './pages/Community';
+import CuratorProfile from './pages/CuratorProfile';
 
 import AdminApp from './admin/AdminApp';
 import InstitutionProfile from './pages/InstitutionProfile';
@@ -36,8 +38,10 @@ export default function App() {
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/saved" element={<SavedPlants />} />
+          <Route path="/curators" element={<Community />} />
           <Route path="/plants/:id" element={<PlantDetail />} />
-          <Route path="/curators" element={<ComingSoon title="Community" />} />
+          <Route path="/institutions/:id" element={<InstitutionProfile />} />
+          <Route path="/curators/:id" element={<CuratorProfile />} />
           <Route path="/taxonomy" element={<ComingSoon title="Browse Taxonomy" />} />
           <Route path="/compare" element={<ComingSoon title="Compare Specimens" />} />
           <Route path="/quiz" element={<Quiz title="Taxonomy Quiz" />} />

@@ -1,5 +1,3 @@
-
-
 .ip-page {
   --ip-green: color-mix(in srgb, var(--color-accent-lime) 70%, var(--color-bg-green));
   --ip-line: rgba(255, 255, 255, 0.3);
@@ -19,6 +17,9 @@
   gap: 2.25rem;
   align-items: start;
 }
+
+/* ---------- Back button ---------- */
+.ip-back { margin: 0 0 1rem; }
 
 /* ---------- Headings, cards, buttons ---------- */
 .ip-heading {
@@ -64,12 +65,13 @@
 .ip-stats dd { margin: 0; font-weight: 700; color: #fff; text-align: right; }
 
 /* ---------- Right: picture and short information ---------- */
-.ip-cover { margin: 0 0 1.1rem; aspect-ratio: 16 / 7; border-radius: 14px; overflow: hidden; background: rgba(0, 0, 0, 0.25); }
+/* plain white backdrop: shows the picture in its own colors, untinted */
+.ip-cover { margin: 0 0 1.1rem; aspect-ratio: 16 / 7; border-radius: 14px; overflow: hidden; background: #fff; }
 .ip-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ip-cover-empty {
   width: 100%; height: 100%; display: grid; place-items: center;
-  color: var(--color-text-muted); font-size: 0.9rem;
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0 14px, transparent 14px 28px);
+  color: #4a5a4a; font-size: 0.9rem;
+  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.04) 0 14px, transparent 14px 28px);
 }
 .ip-about { margin: 0; line-height: 1.6; max-width: 70ch; }
 
