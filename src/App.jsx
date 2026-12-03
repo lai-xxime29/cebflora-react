@@ -27,6 +27,7 @@ import CompareSpecimens from './pages/CompareSpecimens';
 import AdminApp from './admin/AdminApp';
 import InstitutionProfile from './pages/InstitutionProfile';
 
+import SearchResults from './pages/SearchResults';
 export default function App() {
   return (
     <Routes>
@@ -58,6 +59,7 @@ export default function App() {
           {/* Old address, kept so existing links and bookmarks still work */}
           <Route path="/my-bookmarked-plants" element={<Navigate to="/saved" replace />} />
           <Route path="/institution-profile" element={<InstitutionProfile />} />
+          <Route path="/search" element={<SearchResults />} />
         </Route>
       </Route>
 
