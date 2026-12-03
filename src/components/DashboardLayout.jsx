@@ -27,7 +27,7 @@ const isMobile = () => typeof window !== 'undefined' && window.matchMedia('(max-
 function activePath(pathname, from) {
   if (pathname.startsWith('/manage')) return '/manage';
   if (pathname.startsWith('/plants/')) return from === 'manage' ? '/manage' : '/taxonomy';
-  if (pathname === '/saved') return '/dashboard';
+  if (pathname === '/saved' || pathname === '/search') return '/dashboard'; // search results keep Home lit
   return pathname;
 }
 
@@ -35,7 +35,7 @@ function activePath(pathname, from) {
 function titleFor(pathname) {
   if (pathname === '/dashboard') return 'Home';
   if (pathname === '/saved') return 'Saved Plants';
-  if (pathname === '/search') return 'Search Results';
+  if (pathname === '/search') return 'Home';
   if (pathname.startsWith('/plants/')) return 'Plant Information';
   if (pathname === '/manage') return 'Manage Plants';
   if (pathname === '/manage/new') return 'Add Plant';
@@ -81,7 +81,7 @@ export default function DashboardLayout() {
   }, [pathname, urlQuery]);
 
   const pageTitle = titleFor(pathname);
-  usePageTitle(`CebFlora — ${pageTitle}`);
+  usePageTitle(`CebFlora — ${pathname === '/search' ? 'Search Results' : pageTitle}`);
 
   const navItems = NAV_ITEMS.filter((i) => !i.roles || i.roles.includes(profile?.role));
   const current = activePath(pathname, state?.from);
@@ -160,15 +160,17 @@ export default function DashboardLayout() {
           <span className="page-title">{pageTitle}</span>
 
           <form className="search-box" role="search" onSubmit={handleSearch}>
-            <button type="submit" className="search-submit" aria-label="Search">
+            {/* decorative only: the icon is not clickable, searching happens by typing and pressing Enter */}
+            <span className="search-submit" aria-hidden="true" style={{ pointerEvents: 'none', cursor: 'default' }}>
               <Search size={20} />
-            </button>
+            </span>
             <input
               type="text"
               placeholder="Search plant details..."
               aria-label="Search plant details"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(e); }}
             />
           </form>
 

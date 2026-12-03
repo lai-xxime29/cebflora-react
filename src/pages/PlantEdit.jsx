@@ -639,12 +639,18 @@ export default function PlantEdit() {
   return (
     <div className="edit-form" ref={formRef}>
       <div className="detail-bar">
-        <button type="button" className="circle-btn" aria-label="Go back"
-          onClick={() => navigate(isEdit ? `/plants/${id}` : '/manage')}>
+        <button type="button" className="circle-btn" aria-label="Back to manage"
+          onClick={() => navigate('/manage')}>
           <ArrowLeft size={22} />
         </button>
         <div className="detail-bar-right">
           {isEdit && <StatusBadge status={status} />}
+          {isEdit && (
+            <button type="button" className="pill-btn" disabled={saving}
+              onClick={() => navigate(`/plants/${id}`)}>
+              View Mode
+            </button>
+          )}
         </div>
       </div>
 
