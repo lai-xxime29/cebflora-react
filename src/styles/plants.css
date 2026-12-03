@@ -438,10 +438,13 @@
 
 /* ---------- smaller screens ---------- */
 @media (max-width: 1100px) {
-  .detail { grid-template-columns: 1fr; gap: 8px; }
+  .detail { grid-template-columns: 1fr; gap: 0; }
   .col-left h1, .col-left .sci, .col-left h4.label { text-align: left; }
   .col-left p, .col-right p { text-align: left; }
-  .col-center { order: -1; margin-bottom: 12px; }
+  /* name first, then photos, then the text sections */
+  .col-left { display: contents; }
+  .col-left h1, .col-left .sci { order: -3; }
+  .col-center { order: -2; margin-bottom: 12px; }
 }
 
 @media (max-width: 800px) {
@@ -547,3 +550,32 @@
 
 /* hint under the local / scientific name boxes */
 .name-hint { margin: 2px 2px 0; }
+
+/* ---------- photo lightbox ---------- */
+button.gallery-main { display: block; position: relative; width: 100%; padding: 0; border: none; cursor: zoom-in; }
+.zoom-hint {
+  position: absolute; top: 12px; right: 12px;
+  display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55); color: #fff;
+  opacity: 0; transition: opacity 0.2s ease;
+}
+button.gallery-main:hover .zoom-hint,
+button.gallery-main:focus-visible .zoom-hint { opacity: 1; }
+
+.lightbox {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 56px 24px 24px;
+  background: rgba(0, 0, 0, 0.88);
+  cursor: zoom-out;
+}
+.lightbox img {
+  max-width: 100%; max-height: 100%;
+  object-fit: contain; border-radius: 12px;
+  cursor: default;
+}
+.lightbox-close {
+  position: absolute; top: 16px; right: 16px;
+  background: rgba(0, 0, 0, 0.5);
+}
