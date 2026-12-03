@@ -67,10 +67,11 @@ function makeSupabaseDb() {
 
   const reviewer = async () => { const { data } = await sb.auth.getSession(); return data.session ? data.session.user.id : null; };
 
-  const setRole = async (userId, role) => {
-    const rows = ok(await sb.from(U.table).update({ [U.role]: role }).eq(U.id, userId).select());
-    if (!rows || !rows.length) throw new Error('The role was not saved. Check the admin policies in supabase-admin-dashboard.sql.');
+    const setRole = async (userId, role) => {
+    const { error } = await sb.rpc('admin_set_role', { target_user: userId, new_role: role });
+    if (error) throw error;
   };
+
   const setAppStatus = async (id, status) => {
     const patch = { [A.status]: status, [A.reviewedBy]: await reviewer(), [A.reviewedAt]: new Date().toISOString() };
     const rows = ok(await sb.from(A.table).update(patch).eq(A.id, id).select());
@@ -211,12 +212,8 @@ function makeDemoDb() {
     activity: () => wait(buildEvents({ users, apps, plants: records, views, logs })),
     views: (from, to) => wait(views.filter(v => (!from || v.at.slice(0, 10) >= from) && (!to || v.at.slice(0, 10) <= to))),
     viewCount: id => wait(views.filter(v => same(v.curator, id)).length),
-    decideApplication(a, status) {
-      const target = find(apps, a.id); if (!target) return fail('Application not found.');
-      target.status = status; target.reviewedAt = new Date().toISOString();
-      const u = find(users, a.userId);
-      if (status === ST.approved && u && u.role !== 'admin' && u.role !== 'institution') u.role = 'curator';
-      return wait();
+    async decideApplication(app, status) {
+      await setAppStatus(app.id, status);
     },
     setRole(id, role) { const u = find(users, id); if (!u) return fail('User not found.'); u.role = role; return wait(); },
     deleteUser(id) { const i = users.findIndex(u => same(u.id, id)); if (i < 0) return fail('User not found.'); users.splice(i, 1); return wait(); },
