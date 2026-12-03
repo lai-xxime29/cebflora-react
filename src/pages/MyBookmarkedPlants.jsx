@@ -3,11 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import useBookmarks from '../lib/useBookmarks';
-import { CARD_FIELDS, cap, displayName, photosOf } from '../lib/plants';
+import PlantCard from '../components/PlantCard';
+import { CARD_FIELDS } from '../lib/plants';
+import '../styles/plants.css';
+import '../styles/style.css';
+import '../styles/dashboard.css';
 import '../styles/bookmarks.css';
 
-// Reads the same bookmarks as the dashboard (useBookmarks + the bookmarks table), so a plant you
-// bookmark anywhere shows up here, and removing one here un-bookmarks it everywhere.
+// Looks like "Saved plants" on the dashboard: the very same PlantCard in the very same .plant-grid.
+// Bookmarks come from the bookmarks table through useBookmarks, so a plant you bookmark anywhere
+// shows up here, and un-bookmarking a card removes it from this page right away.
 
 export default function MyBookmarkedPlants() {
   const { profile } = useAuth();
@@ -64,9 +69,9 @@ export default function MyBookmarkedPlants() {
       </div>
 
       {loading ? (
-        <p className="bm-count">Loading…</p>
+        <p className="bm-note">Loading…</p>
       ) : error ? (
-        <p className="bm-count" role="alert">{error}</p>
+        <p className="bm-error" role="alert">{error}</p>
       ) : (
         <>
           <p className="bm-count">
@@ -79,38 +84,11 @@ export default function MyBookmarkedPlants() {
               <Link to="/dashboard" className="bm-browse">Browse specimens</Link>
             </div>
           ) : (
-            <ul className="bm-grid">
-              {items.map((p) => {
-                const name = displayName(p);
-                const imageUrl = photosOf(p)[0]?.url;
-                return (
-                  <li key={p.id} className="bm-card">
-                    <Link to={`/plants/${p.id}`} className="bm-link">
-                      <div className="bm-img">
-                        {imageUrl ? <img src={imageUrl} alt={name} /> : <div className="bm-img-placeholder" />}
-                      </div>
-                      <div className="bm-body">
-                        <h3>{name}</h3>
-                        <p className="bm-sci">{p.scientific_name}</p>
-                        <div className="bm-tags">
-                          {p.family && <span>{p.family}</span>}
-                          {p.ecological_zone && <span>{cap(p.ecological_zone)}</span>}
-                        </div>
-                      </div>
-                    </Link>
-                    <button
-                      type="button"
-                      className="bm-remove"
-                      aria-label={`Remove ${name} from bookmarks`}
-                      title="Remove bookmark"
-                      onClick={() => toggle(p.id)}
-                    >
-                      ✕
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="plant-grid">
+              {items.map((p) => (
+                <PlantCard key={p.id} plant={p} saved={savedIds.has(p.id)} onToggleSave={toggle} />
+              ))}
+            </div>
           )}
         </>
       )}
