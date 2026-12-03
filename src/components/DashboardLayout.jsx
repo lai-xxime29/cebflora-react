@@ -7,6 +7,9 @@ import {
 import { useAuth } from '../context/AuthContext';
 import usePageTitle from '../lib/usePageTitle';
 import { describeError } from '../lib/errors';
+import { useNotifications, timeAgo } from '../lib/useNotifications';
+import HelpSafetyModal from '../components/HelpSafetyModal';
+import AdminHelpSafetyModal from '../admin/pages/AdminHelpSafetyModal';
 import logo from '../assets/icons/ceblogo.svg';
 
 // One place to add / rename sidebar pages. `roles` limits who sees an item.
@@ -74,6 +77,15 @@ export default function DashboardLayout() {
   const [panelError, setPanelError] = useState('');
   const [collapsed, setCollapsed] = useState(isMobile); // starts collapsed on phones
   const [query, setQuery] = useState(pathname === '/search' ? urlQuery : '');
+  const [helpOpen, setHelpOpen] = useState(false);
+  const {
+    items: notifications,
+    loading: notifLoading,
+    error: notifError,
+    unreadCount,
+    markRead,
+    markAllRead,
+  } = useNotifications(profile?.id);
 
   // keep the search box in step with the URL (back/forward buttons, shared links)
   useEffect(() => {
@@ -174,8 +186,16 @@ export default function DashboardLayout() {
             />
           </form>
 
-          <button type="button" className="icon-btn" aria-label="Notifications" onClick={() => togglePanel('notif')}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            onClick={() => togglePanel('notif')}
+          >
             <Bell size={26} fill="currentColor" />
+            {unreadCount > 0 && (
+              <span className="notif-badge" aria-hidden="true">{unreadCount > 9 ? '9+' : unreadCount}</span>
+            )}
           </button>
 
           <button type="button" className="avatar-btn" aria-label="Account menu" onClick={() => togglePanel('account')}>
@@ -183,9 +203,42 @@ export default function DashboardLayout() {
           </button>
 
           {openPanel === 'notif' && (
-            <div className="dropdown-panel">
-              <strong style={{ fontSize: '0.85rem' }}>Notifications</strong>
-              <p style={{ fontSize: '0.8rem', color: '#666', marginTop: 8 }}>No new notifications.</p>
+            <div className="dropdown-panel notif-panel">
+              <div className="notif-head">
+                <strong>Notifications</strong>
+                {unreadCount > 0 && (
+                  <button type="button" className="notif-markall" onClick={markAllRead}>
+                    Mark all as read
+                  </button>
+                )}
+              </div>
+
+              {notifError && <p className="dropdown-error" role="alert">{notifError}</p>}
+
+              {notifLoading && notifications.length === 0 ? (
+                <p className="notif-empty">Loading...</p>
+              ) : notifications.length === 0 ? (
+                <p className="notif-empty">No new notifications.</p>
+              ) : (
+                <ul className="notif-list">
+                  {notifications.map((n) => (
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        className={`notif-item${n.is_read ? '' : ' unread'}`}
+                        onClick={() => markRead(n.id)}
+                      >
+                        <span className="notif-dot" aria-hidden="true" />
+                        <span className="notif-text">
+                          <span className="notif-title">{n.title}</span>
+                          {n.message && <span className="notif-message">{n.message}</span>}
+                          <span className="notif-time">{timeAgo(n.created_at)}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
 
@@ -193,7 +246,9 @@ export default function DashboardLayout() {
             <div className="dropdown-panel">
               <div className="dropdown-email">{profile?.email}</div>
               <div className="dropdown-item" onClick={() => goTo('/profile')}>⚙ Settings</div>
-              <div className="dropdown-item">ⓘ Help and feedback</div>
+              <div className="dropdown-item" onClick={() => { setOpenPanel(null); setHelpOpen(true); }}>
+                ⓘ Help and feedback
+              </div>
               <hr style={{ borderColor: 'rgba(0,0,0,0.1)' }} />
               <div className="dropdown-item" onClick={handleLogOut}>↪ Log Out</div>
               {panelError && <p className="dropdown-error" role="alert">{panelError}</p>}
@@ -205,6 +260,12 @@ export default function DashboardLayout() {
           <Outlet />
         </main>
       </div>
+
+      {profile?.role === 'admin' ? (
+        <AdminHelpSafetyModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      ) : (
+        <HelpSafetyModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      )}
     </div>
   );
 }

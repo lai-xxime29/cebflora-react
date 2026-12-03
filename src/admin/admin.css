@@ -35,20 +35,55 @@
 .admin-root .adm-demo { background: var(--adm-gold); color: #14251a; padding: 8px 40px; font-size: 0.85rem; font-weight: 700; }
 
 .admin-root .adm-side {
-  width: 144px; flex: none; background: #060606; position: sticky; top: 0; height: 100vh;
+  width: 124px; flex: none; background: #060606; position: sticky; top: 0; height: 100vh;
   display: flex; flex-direction: column; align-items: stretch; padding: 24px 0 22px; z-index: 20;
+  transition: width 0.25s ease, padding 0.25s ease;
 }
-.admin-root .adm-logo { display: block; width: 76px; height: 76px; margin: 0 auto 40px; border-radius: 50%; background: #fff; overflow: hidden; }
-.admin-root .adm-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* logo = the collapse / expand button */
+.admin-root .adm-logo-toggle {
+  position: relative; display: block; flex: none; width: 64px; height: 64px; margin: 0 auto 32px; padding: 0;
+  border: 0; border-radius: 50%; background: #fff; cursor: pointer;
+}
+.admin-root .adm-logo-toggle img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.admin-root .adm-toggle-badge {
+  position: absolute; right: -6px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #9bbf3f; color: #0d1810; border: 2px solid #060606; transition: background 0.2s ease;
+}
+.admin-root .adm-toggle-badge svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.admin-root .adm-logo-toggle:hover .adm-toggle-badge { background: #c8e363; }
+
 .admin-root .adm-nav {
-  display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 14px 6px; margin-bottom: 8px;
-  color: #c9c9c2; text-decoration: none; text-align: center; border-left: 4px solid transparent;
-  font: 700 0.66rem/1.2 var(--adm-sans); letter-spacing: 0.1em; text-transform: uppercase; transition: background 0.2s, color 0.2s;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%;
+  padding: 14px 6px; margin-bottom: 4px; background: none; border: 0; border-left: 5px solid transparent;
+  color: #9a9a93; text-decoration: none; text-align: center; cursor: pointer;
+  font: 700 0.62rem/1.2 var(--adm-sans); letter-spacing: 0.1em; text-transform: uppercase;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
-.admin-root .adm-nav svg { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.admin-root .adm-nav:hover { color: #fff; }
-.admin-root .adm-nav.active { color: #fff; background: rgba(125, 170, 80, 0.18); border-left-color: var(--adm-lime); }
+.admin-root .adm-nav svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.admin-root .adm-nav:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+.admin-root .adm-nav.active { color: #fff; background: #1f2d12; border-left-color: #9bbf3f; }
 .admin-root .adm-spacer { flex: 1; }
+.admin-root .adm-nav-divider { height: 1px; margin: 10px 22px 12px; background: rgba(255, 255, 255, 0.14); }
+
+/* red count on Help & Safety = reports waiting for a decision */
+.admin-root .adm-nav-badge {
+  position: absolute; top: 8px; left: calc(50% + 8px); box-sizing: content-box; min-width: 14px; height: 14px; padding: 0 2px;
+  border: 2px solid #060606; border-radius: 999px; background: #e00000; color: #fff;
+  font: 800 0.66rem/14px var(--adm-sans); letter-spacing: 0; text-align: center;
+}
+
+/* desktop collapse: only the logo button stays, floating at the top-left */
+@media (min-width: 861px) {
+  .admin-root .adm-side.collapsed { width: 0; padding: 0; background: transparent; }
+  .admin-root .adm-side.collapsed > :not(.adm-logo-toggle) { display: none; }
+  .admin-root .adm-side.collapsed .adm-logo-toggle {
+    position: absolute; top: 22px; left: 18px; width: 52px; height: 52px; margin: 0;
+    box-shadow: 0 0 0 2px rgba(200, 227, 99, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+  .admin-root .adm-shell.nav-collapsed .adm-top { padding-left: 94px; } /* leave room for the floating logo */
+}
 
 .admin-root .adm-gear { position: relative; display: flex; justify-content: center; }
 .admin-root .adm-gear-btn { background: none; border: 0; padding: 6px; border-radius: 50%; color: #fff; cursor: pointer; }
@@ -190,8 +225,9 @@
 @media (max-width: 860px) {
   .admin-root .adm-shell { flex-direction: column-reverse; }
   .admin-root .adm-side { width: 100%; height: auto; position: sticky; bottom: 0; top: auto; flex-direction: row; align-items: stretch; justify-content: space-around; padding: 0 0 env(safe-area-inset-bottom, 0px); border-top: 1px solid rgba(255, 255, 255, 0.12); }
-  .admin-root .adm-logo, .admin-root .adm-spacer { display: none; }
+  .admin-root .adm-logo-toggle, .admin-root .adm-spacer, .admin-root .adm-nav-divider { display: none; }
   .admin-root .adm-nav { flex: 1; margin: 0; padding: 8px 2px; border-left: 0; border-top: 3px solid transparent; font-size: 0.58rem; letter-spacing: 0.04em; gap: 4px; }
+  .admin-root .adm-nav-badge { top: 4px; left: calc(50% + 6px); }
   .admin-root .adm-nav.active { border-left-color: transparent; border-top-color: var(--adm-lime); }
   .admin-root .adm-nav svg { width: 28px; height: 28px; }
   .admin-root .adm-gear { flex: 0 0 56px; align-items: center; }

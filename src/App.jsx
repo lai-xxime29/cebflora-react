@@ -1,7 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import DashboardLayout from './components/DashboardLayout';
-import AdminShortcut from './components/AdminShortcut';
 import Landing from './pages/Landing';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -30,7 +29,6 @@ export default function App() {
   return (
     <>
       {/* "Admin dashboard" button, visible to admins only, on every page outside /admin */}
-      <AdminShortcut />
       <Routes>
         {/* Public */}
         <Route path="/" element={<Landing />} />

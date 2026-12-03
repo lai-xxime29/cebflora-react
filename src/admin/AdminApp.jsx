@@ -12,6 +12,8 @@ import UserRecords from './pages/UserRecords';
 import Roles from './pages/Roles';
 import AdminUserProfile from './pages/AdminUserProfile';
 import Report from './pages/Report';
+import { supabase } from '../lib/supabaseClient';
+import AdminHelpSafetyModal from './pages/AdminHelpSafetyModal';
 
 // Mount this at <Route path="/admin/*" element={<AdminApp />} />
 export default function AdminApp() {
@@ -68,6 +70,11 @@ const NAV = [
   ['/report', 'Views Report', 'M4 20V10M10 20V4M16 20v-7M22 20H2']
 ];
 
+const HELP_ICON = 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v5M12 16v.01';
+const CHEVRON_LEFT = 'M15 6l-6 6 6 6';
+const CHEVRON_RIGHT = 'M9 6l6 6-6 6';
+const NAV_COLLAPSED_KEY = 'adm-nav-collapsed';
+
 const STATS = [
   ['pending', 'Pending Applications', '/applications'],
   ['plants', 'Plant Records', '/records'],
@@ -100,6 +107,11 @@ function Shell({ me }) {
   const main = useRef();
   const menuRef = useRef();
   const [menu, setMenu] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [pendingReports, setPendingReports] = useState(0);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem(NAV_COLLAPSED_KEY) === '1'; } catch { return false; }
+  });
   const rel = pathname.replace(CONFIG.BASE, '') || '/';
   const title = (TITLES.find(([re]) => re.test(rel)) || [null, 'Manage User Approval'])[1];
   const initials = String(me.name || 'A').split(/\s+/).map(w => w.charAt(0)).slice(0, 2).join('').toUpperCase();
@@ -116,6 +128,21 @@ function Shell({ me }) {
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, [menu]);
 
+  function toggleNav() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try { localStorage.setItem(NAV_COLLAPSED_KEY, next ? '1' : '0'); } catch { /* storage unavailable: the choice just won't be remembered */ }
+  }
+
+  // Red badge on Help & Safety = reports still waiting for a decision. Reloads after the popup closes.
+  useEffect(() => {
+    if (db.demo || helpOpen) return undefined;
+    let live = true;
+    supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending')
+      .then(({ count, error }) => { if (live && !error) setPendingReports(count || 0); });
+    return () => { live = false; };
+  }, [helpOpen]);
+
   async function logout() {
     setMenu(false);
     try { await db.signOut(); } catch (e) { toast(e.message || 'We couldn’t sign you out. Please try again.'); return; }
@@ -123,15 +150,39 @@ function Shell({ me }) {
   }
 
   return (
-    <div className="adm-shell">
-      <aside className="adm-side" aria-label="Admin navigation">
-        <Link to={CONFIG.BASE} className="adm-logo" aria-label="CebFlora admin home"><img src={logo} alt="" /></Link>
+    <div className={'adm-shell' + (collapsed ? ' nav-collapsed' : '')}>
+      <aside className={'adm-side' + (collapsed ? ' collapsed' : '')} aria-label="Admin navigation">
+        <button
+          type="button"
+          className="adm-logo-toggle"
+          aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          onClick={toggleNav}
+        >
+          <img src={logo} alt="" />
+          <span className="adm-toggle-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d={collapsed ? CHEVRON_RIGHT : CHEVRON_LEFT} /></svg>
+          </span>
+        </button>
         {NAV.map(([path, label, d]) => (
           <NavLink key={path} to={CONFIG.BASE + path} className={({ isActive }) => 'adm-nav' + (isActive ? ' active' : '')}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg><span>{label}</span>
           </NavLink>
         ))}
         <div className="adm-spacer" />
+        <div className="adm-nav-divider" aria-hidden="true" />
+        <button
+          type="button"
+          className="adm-nav"
+          aria-haspopup="dialog"
+          aria-label={pendingReports > 0 ? `Help and Safety, ${pendingReports} pending reports` : 'Help and Safety'}
+          onClick={() => setHelpOpen(true)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={HELP_ICON} /></svg>
+          <span>Help &amp; Safety</span>
+          {pendingReports > 0 && <span className="adm-nav-badge" aria-hidden="true">{pendingReports > 9 ? '9+' : pendingReports}</span>}
+        </button>
         <div className="adm-gear" ref={menuRef}>
           <button type="button" className="adm-gear-btn" aria-label="Settings" aria-haspopup="true" aria-expanded={menu} onClick={() => setMenu(m => !m)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
@@ -172,6 +223,8 @@ function Shell({ me }) {
           </ErrorBoundary>
         </main>
       </div>
+
+      <AdminHelpSafetyModal open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 }

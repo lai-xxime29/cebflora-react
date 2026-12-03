@@ -140,7 +140,7 @@ export default function Login() {
     setSignin((s) => ({ ...s, errors: {}, unverified: false }));
     setSubmitting(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
         const { unverified, ...problems } = await explainSigninError(error, email);
         if (unverified) sessionStorage.setItem('pending_verification_email', email);
@@ -149,7 +149,21 @@ export default function Login() {
         if (field) requestAnimationFrame(() => document.getElementById(field)?.focus());
         return;
       }
-      navigate('/dashboard');
+      // Admins land straight on the admin dashboard; everyone else on the normal one.
+      let destination = '/dashboard';
+      try {
+        const userId = signInData?.user?.id;
+        if (userId) {
+          const { data: profileRow, error: profileError } = await supabase
+            .from('profiles').select('role').eq('id', userId).maybeSingle();
+          if (!profileError && String(profileRow?.role ?? '').trim().toLowerCase() === 'admin') {
+            destination = '/admin/applications';
+          }
+        }
+      } catch {
+        // role lookup failed: fall back to the normal dashboard (an admin can still open /admin by hand)
+      }
+      navigate(destination);
     } catch (err) {
       setSignin((s) => ({ ...s, errors: { form: describeAuthError(err) } }));
     } finally {
