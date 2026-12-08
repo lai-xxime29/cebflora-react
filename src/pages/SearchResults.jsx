@@ -12,6 +12,35 @@ const SEARCH_COLUMNS = [
   'local_name', 'scientific_name', 'family', 'genus', 'order_name', 'class_name', 'phylum', 'ecological_zone',
 ];
 
+// Landscape picture shown when a plant has no photo yet
+function PhotoPlaceholder() {
+  return (
+    <svg
+      viewBox="0 0 310 181"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      style={{ width: '100%', height: '100%', display: 'block' }}
+    >
+      <defs>
+        <linearGradient id="ph-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#b9e3fb" />
+          <stop offset="1" stopColor="#eaf8ff" />
+        </linearGradient>
+      </defs>
+      <rect width="310" height="181" fill="url(#ph-sky)" />
+      <g fill="#fff">
+        <ellipse cx="25" cy="38" rx="22" ry="11" />
+        <ellipse cx="38" cy="30" rx="14" ry="12" />
+        <ellipse cx="153" cy="38" rx="26" ry="14" />
+        <ellipse cx="168" cy="28" rx="16" ry="15" />
+        <ellipse cx="140" cy="31" rx="12" ry="11" />
+      </g>
+      <path d="M0 125 Q45 100 105 118 T215 112 T310 120 V181 H0 Z" fill="#c8e07a" />
+      <path d="M0 140 Q50 118 115 138 T230 132 Q275 120 310 126 V181 H0 Z" fill="#8aa500" />
+    </svg>
+  );
+}
+
 function ResultCard({ plant }) {
   const navigate = useNavigate();
   const photo = photosOf(plant)[0]?.url;
@@ -27,7 +56,7 @@ function ResultCard({ plant }) {
       onKeyDown={(e) => { if (e.key === 'Enter') open(); }}
     >
       <div className={`result-photo${photo ? '' : ' empty'}`}>
-        {photo && <img src={photo} alt={displayName(plant)} />}
+        {photo ? <img src={photo} alt={displayName(plant)} /> : <PhotoPlaceholder />}
       </div>
       <div className="result-info">
         <h2>{displayName(plant)}</h2>

@@ -7,6 +7,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 import usePageTitle from '../lib/usePageTitle';
 import { describeError } from '../lib/errors';
+import { useNotifications, timeAgo } from '../lib/useNotifications';
+import HelpSafetyModal from '../components/HelpSafetyModal';
 import logo from '../assets/icons/ceblogo.svg';
 
 // One place to add / rename sidebar pages. `roles` limits who sees an item.
@@ -27,7 +29,7 @@ const isMobile = () => typeof window !== 'undefined' && window.matchMedia('(max-
 function activePath(pathname, from) {
   if (pathname.startsWith('/manage')) return '/manage';
   if (pathname.startsWith('/plants/')) return from === 'manage' ? '/manage' : '/taxonomy';
-  if (pathname === '/saved') return '/dashboard';
+  if (pathname === '/saved' || pathname === '/search') return '/dashboard'; // search results keep Home lit
   return pathname;
 }
 
@@ -35,7 +37,7 @@ function activePath(pathname, from) {
 function titleFor(pathname) {
   if (pathname === '/dashboard') return 'Home';
   if (pathname === '/saved') return 'Saved Plants';
-  if (pathname === '/search') return 'Search Results';
+  if (pathname === '/search') return 'Home';
   if (pathname.startsWith('/plants/')) return 'Plant Information';
   if (pathname === '/manage') return 'Manage Plants';
   if (pathname === '/manage/new') return 'Add Plant';
@@ -74,6 +76,15 @@ export default function DashboardLayout() {
   const [panelError, setPanelError] = useState('');
   const [collapsed, setCollapsed] = useState(isMobile); // starts collapsed on phones
   const [query, setQuery] = useState(pathname === '/search' ? urlQuery : '');
+  const [helpOpen, setHelpOpen] = useState(false);
+  const {
+    items: notifications,
+    loading: notifLoading,
+    error: notifError,
+    unreadCount,
+    markRead,
+    markAllRead,
+  } = useNotifications(profile?.id);
 
   // keep the search box in step with the URL (back/forward buttons, shared links)
   useEffect(() => {
@@ -81,7 +92,7 @@ export default function DashboardLayout() {
   }, [pathname, urlQuery]);
 
   const pageTitle = titleFor(pathname);
-  usePageTitle(`CebFlora — ${pageTitle}`);
+  usePageTitle(`CebFlora — ${pathname === '/search' ? 'Search Results' : pageTitle}`);
 
   const navItems = NAV_ITEMS.filter((i) => !i.roles || i.roles.includes(profile?.role));
   const current = activePath(pathname, state?.from);
@@ -160,20 +171,30 @@ export default function DashboardLayout() {
           <span className="page-title">{pageTitle}</span>
 
           <form className="search-box" role="search" onSubmit={handleSearch}>
-            <button type="submit" className="search-submit" aria-label="Search">
+            {/* decorative only: the icon is not clickable, searching happens by typing and pressing Enter */}
+            <span className="search-submit" aria-hidden="true" style={{ pointerEvents: 'none', cursor: 'default' }}>
               <Search size={20} />
-            </button>
+            </span>
             <input
               type="text"
               placeholder="Search plant details..."
               aria-label="Search plant details"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(e); }}
             />
           </form>
 
-          <button type="button" className="icon-btn" aria-label="Notifications" onClick={() => togglePanel('notif')}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            onClick={() => togglePanel('notif')}
+          >
             <Bell size={26} fill="currentColor" />
+            {unreadCount > 0 && (
+              <span className="notif-badge" aria-hidden="true">{unreadCount > 9 ? '9+' : unreadCount}</span>
+            )}
           </button>
 
           <button type="button" className="avatar-btn" aria-label="Account menu" onClick={() => togglePanel('account')}>
@@ -181,9 +202,42 @@ export default function DashboardLayout() {
           </button>
 
           {openPanel === 'notif' && (
-            <div className="dropdown-panel">
-              <strong style={{ fontSize: '0.85rem' }}>Notifications</strong>
-              <p style={{ fontSize: '0.8rem', color: '#666', marginTop: 8 }}>No new notifications.</p>
+            <div className="dropdown-panel notif-panel">
+              <div className="notif-head">
+                <strong>Notifications</strong>
+                {unreadCount > 0 && (
+                  <button type="button" className="notif-markall" onClick={markAllRead}>
+                    Mark all as read
+                  </button>
+                )}
+              </div>
+
+              {notifError && <p className="dropdown-error" role="alert">{notifError}</p>}
+
+              {notifLoading && notifications.length === 0 ? (
+                <p className="notif-empty">Loading...</p>
+              ) : notifications.length === 0 ? (
+                <p className="notif-empty">No new notifications.</p>
+              ) : (
+                <ul className="notif-list">
+                  {notifications.map((n) => (
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        className={`notif-item${n.is_read ? '' : ' unread'}`}
+                        onClick={() => markRead(n.id)}
+                      >
+                        <span className="notif-dot" aria-hidden="true" />
+                        <span className="notif-text">
+                          <span className="notif-title">{n.title}</span>
+                          {n.message && <span className="notif-message">{n.message}</span>}
+                          <span className="notif-time">{timeAgo(n.created_at)}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
 
@@ -191,7 +245,16 @@ export default function DashboardLayout() {
             <div className="dropdown-panel">
               <div className="dropdown-email">{profile?.email}</div>
               <div className="dropdown-item" onClick={() => goTo('/profile')}>⚙ Settings</div>
-              <div className="dropdown-item">ⓘ Help and feedback</div>
+              <div
+                className="dropdown-item"
+                onClick={() => {
+                  setOpenPanel(null);
+                  if (profile?.role === 'admin') navigate('/admin/help'); // admins review reports on the admin Help & Safety page
+                  else setHelpOpen(true);
+                }}
+              >
+                ⓘ Help and feedback
+              </div>
               <hr style={{ borderColor: 'rgba(0,0,0,0.1)' }} />
               <div className="dropdown-item" onClick={handleLogOut}>↪ Log Out</div>
               {panelError && <p className="dropdown-error" role="alert">{panelError}</p>}
@@ -203,6 +266,8 @@ export default function DashboardLayout() {
           <Outlet />
         </main>
       </div>
+
+      {profile?.role !== 'admin' && <HelpSafetyModal open={helpOpen} onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }
