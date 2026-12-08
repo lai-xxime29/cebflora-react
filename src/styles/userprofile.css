@@ -1,0 +1,22 @@
+/* src/styles/userprofile.css
+   Extras for src/pages/UserProfile.jsx. The header, Details box and cards reuse curator.css,
+   and the plant cards come from plants.css / dashboard.css, so only the bookmarks box is styled here.
+   Load order matters: import this file AFTER curator.css. */
+
+.up-bookmarks { padding: 16px 18px 18px; }
+.up-bookmarks .cp-records-head { padding: 0 4px; margin-bottom: 14px; }
+.up-grid { min-width: 0; padding: 4px; }
+.up-grid .plant-grid { margin: 0; }
+.up-msg { padding: 0 4px; font-size: 0.9rem; }
+
+/* loading skeleton (same shimmer as the curator page) */
+.up-sk-hero { height: 300px; }
+.up-sk-block { height: 220px; }
+
+@media (max-width: 700px) {
+  .up-bookmarks { padding: 14px 10px 12px; }
+  .up-bookmarks .cp-records-head { padding: 0 4px; margin-bottom: 10px; }
+  .up-grid { padding: 2px; }
+  .up-sk-hero { height: 220px; }
+  .up-sk-block { height: 160px; }
+}

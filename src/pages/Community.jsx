@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Crown, Eye, Search, Shuffle, UserCheck, Users } from 'lucide-react';
+import { ArrowRight, Building2, Crown, Eye, Search, Shuffle, UserCheck, Users } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
+import useCountUp from '../lib/useCountUp';
 import '../styles/community.css';
 import citLogo from '../assets/images/sealnew-copy.svg';
 
-const LEADERBOARD_SIZE = 10;
+const PODIUM_SIZE = 3; // the top 3 always get a podium card
 
 // Placeholder shown in the Institutions tab until real institution accounts exist.
 // It opens the demo institution page. Delete this block when you go live.
@@ -68,6 +69,43 @@ function shuffled(items, seed) {
 const yearOf = (iso) => (iso ? new Date(iso).getFullYear() : '—');
 const dot = (...parts) => parts.filter(Boolean).join(' • ');
 
+// profiles.profile_views is added by profile_views.sql. If it (or the institution
+// columns) don't exist yet, fall back to fewer columns so the page still loads.
+const PROFILE_SELECTS = [
+  'id, full_name, role, avatar_url, created_at, institution_name, institution_location, profile_views',
+  'id, full_name, role, avatar_url, created_at, institution_name, institution_location',
+  'id, full_name, role, avatar_url, created_at, profile_views',
+  'id, full_name, role, avatar_url, created_at',
+];
+
+async function fetchProfiles() {
+  let result;
+  for (const columns of PROFILE_SELECTS) {
+    result = await supabase.from('profiles').select(columns);
+    if (!result.error) break;
+    console.warn('Profiles query failed, retrying with fewer columns:', result.error.message);
+  }
+  return result;
+}
+
+function CountUp({ value }) {
+  return <>{fmt(useCountUp(value))}</>;
+}
+
+// Verified-curator badge (the supplied SVG, without its white background square).
+function VerifiedIcon() {
+  return (
+    <svg viewBox="0.4 0 206.2 206.2" aria-hidden="true" focusable="false">
+      <circle cx="103.5" cy="103.1" r="103.1" fill="#669933" />
+      <g fill="#fff">
+        <path d="M 81.7 123.9 C 79.1 121.4 76.1 119 72.4 117 C 49.2 104.2 42.9 102.6 34.4 82.6 C 25.9 62.6 16.6 64 16.6 64 C 16.6 64 47.7 52.7 68.1 65 C 77 70.4 82.8 78.9 86.4 87.6 C 85 94 83.9 100.4 83.1 106.9 C 74.8 96.8 60.5 81.2 49.2 77.1 C 49.2 77.1 70.9 92.6 82.8 109.8 C 82.3 114.6 81.9 119.3 81.7 123.9 Z M 81.7 123.9 " />
+        <path d="M 92.2 205.8 C 92.2 205.8 84.5 165 116.8 138.8 C 149 112.6 158.3 108.4 165.9 75.3 C 173.6 42.1 188.3 41.7 188.3 41.7 C 188.3 41.7 137.2 32.8 109.1 57.4 C 81 82 82 127.6 89 142 C 89 142 116.8 85.2 141.7 70.8 C 141.7 70.8 100.8 112.6 93.1 146.8 C 85.5 180.9 89.5 193.4 92.2 205.8 Z M 92.2 205.8 " />
+        <path d="M 83.6 164.6 C 83.6 164.6 82.7 153 72 148.3 C 61.4 143.6 58.6 143.2 54.1 134.8 C 49.7 126.4 45.7 127.4 45.7 127.4 C 45.7 127.4 58.8 121.2 68.2 125.8 C 77.6 130.4 80.6 142.8 79.8 147.2 C 79.8 147.2 68.1 133.9 60.4 131.8 C 60.4 131.8 74.4 140.1 79 148.8 C 83.6 157.4 83.4 161.1 83.6 164.6 Z M 83.6 164.6 " />
+      </g>
+    </svg>
+  );
+}
+
 function Avatar({ person, className = '' }) {
   const hasImage = person.avatar_url && /^(https?:|\/|data:)/.test(String(person.avatar_url));
   return (
@@ -94,36 +132,10 @@ function PodiumCard({ person, rank }) {
         <Avatar person={person} className="cm-pod-avatar" />
         <strong className="cm-pod-name">{person.name}</strong>
         <span className="cm-pod-sub">{person.affiliation || 'Independent curator'}</span>
-        <span className="cm-pod-views">{fmt(person.views)}</span>
+        <span className="cm-pod-views"><CountUp value={person.views} /></span>
         <span className="cm-pod-unit">views</span>
       </div>
     </Link>
-  );
-}
-
-// One row template used everywhere below the podium
-function ProfileRow({ to, avatar, logo = false, title, subtitle, rank, views }) {
-  const body = (
-    <>
-      {rank && <span className="cm-row-rank">{rank}</span>}
-      <Avatar person={avatar} className={`cm-row-avatar${logo ? ' cm-avatar-logo' : ''}`} />
-      <div className="cm-row-text">
-        <strong>{title}</strong>
-        <span>{subtitle}</span>
-      </div>
-      {views !== undefined && (
-        <div className="cm-row-views">
-          <strong>{fmt(views)}</strong>
-          <span>views</span>
-        </div>
-      )}
-      {to && <span className="cm-view-btn">View profile</span>}
-    </>
-  );
-  return to ? (
-    <Link to={to} className="cm-row" aria-label={`${title}. View profile`}>{body}</Link>
-  ) : (
-    <div className="cm-row cm-row-static">{body}</div>
   );
 }
 
@@ -131,10 +143,16 @@ function ProfileRow({ to, avatar, logo = false, title, subtitle, rank, views }) 
 function PlatformCard({ to, avatar, logo = false, name, role, desc, chips, verified = true }) {
   const body = (
     <>
-      {verified && <span className="cm-verified">✔ Verified</span>}
       <Avatar person={avatar} className={`cm-pc-avatar${logo ? ' cm-avatar-logo' : ''}`} />
       <div className="cm-pc-body">
-        <h3 className="cm-pc-name">{name}</h3>
+        <div className="cm-pc-head">
+          <h3 className="cm-pc-name">{name}</h3>
+          {verified && (
+            <span className="cm-badge" role="img" aria-label="Verified" title="Verified">
+              <VerifiedIcon />
+            </span>
+          )}
+        </div>
         <p className="cm-pc-role">{role}</p>
         <p className="cm-pc-desc">{desc}</p>
         <div className="cm-pc-foot">
@@ -143,7 +161,11 @@ function PlatformCard({ to, avatar, logo = false, name, role, desc, chips, verif
               <li key={c}>{c}</li>
             ))}
           </ul>
-          {to && <span className="cm-pc-go">View profile</span>}
+          {to && (
+            <span className="cm-pc-go">
+              View Profile <ArrowRight size={16} aria-hidden="true" />
+            </span>
+          )}
         </div>
       </div>
     </>
@@ -168,11 +190,11 @@ export default function Community() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      let [prof, plants, apps] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('id, full_name, role, avatar_url, created_at, institution_name, institution_location'),
+
+    // `silent` refreshes keep the page on screen and never switch it to the error state.
+    const load = async (silent) => {
+      const [prof, plants, apps] = await Promise.all([
+        fetchProfiles(),
         supabase.from('plants').select('*').eq('status', 'published'),
         supabase
           .from('curator_applications')
@@ -182,27 +204,33 @@ export default function Community() {
       ]);
       if (cancelled) return;
 
-      // The institution columns may not exist yet: retry with the basic columns
-      // so curators still load (the Institutions tab stays empty until they exist).
-      if (prof.error) {
-        console.warn('Profiles query with institution columns failed, retrying:', prof.error);
-        prof = await supabase.from('profiles').select('id, full_name, role, avatar_url, created_at');
-        if (cancelled) return;
-      }
-
       // Applications are optional: if RLS hides them the page still works.
       if (apps.error) console.error(apps.error);
       const failure = prof.error || plants.error;
       if (failure) {
         console.error('Community query failed:', failure);
-        setErrorMsg(failure.message || 'Unknown error');
-        setStatus('error');
+        if (!silent) {
+          setErrorMsg(failure.message || 'Unknown error');
+          setStatus('error');
+        }
         return;
       }
       setData({ profiles: prof.data ?? [], plants: plants.data ?? [], apps: apps.data ?? [] });
       setStatus('ready');
-    })();
-    return () => { cancelled = true; };
+    };
+
+    load(false);
+
+    // Coming back to this tab (e.g. after viewing a profile elsewhere) pulls fresh view counts.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load(true);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   // records + views per author
@@ -246,7 +274,8 @@ export default function Community() {
           name: p.full_name || 'Unnamed member',
           affiliation: affiliationOf.get(p.id) || '',
           plants: mine.plants,
-          views: mine.views,
+          // a curator's views = views on their records + visits to their profile page
+          views: mine.views + (Number(p.profile_views) || 0),
           isInstitution: Boolean(p.institution_name && p.institution_name.trim()),
           isCurator: p.role === 'curator' || p.role === 'admin' || approvedIds.has(p.id),
         };
@@ -258,12 +287,13 @@ export default function Community() {
   const curators = useMemo(() => people.filter((p) => p.isCurator && !p.isInstitution), [people]);
   const members = useMemo(() => people.filter((p) => !p.isCurator && !p.isInstitution), [people]);
 
+  // Curators are ranked by views. The top 3 always appear on the podium, even with 0 views;
+  // every other curator is listed in the directory below.
   const leaderboard = useMemo(
     () =>
-      curators
-        .filter((p) => p.plants > 0)
+      [...curators]
         .sort((a, b) => b.views - a.views || b.plants - a.plants || a.name.localeCompare(b.name))
-        .slice(0, LEADERBOARD_SIZE),
+        .slice(0, PODIUM_SIZE),
     [curators],
   );
   const topIds = useMemo(() => new Set(leaderboard.map((p) => p.id)), [leaderboard]);
@@ -290,7 +320,16 @@ export default function Community() {
   const reshuffle = () => { setSeed(Math.floor(Math.random() * 1e9)); setLimit(PAGE_SIZE); };
   const onSearch = (value) => { setSearch(value); setLimit(PAGE_SIZE); };
 
-  if (status === 'loading') return <p className="muted-note">Loading community…</p>;
+  if (status === 'loading') {
+    return (
+      <div className="community" role="status" aria-live="polite">
+        <span className="cm-sr">Loading community…</span>
+        <div className="cm-sk cm-sk-podium" aria-hidden="true" />
+        <div className="cm-sk cm-sk-row" aria-hidden="true" />
+        <div className="cm-sk cm-sk-row" aria-hidden="true" />
+      </div>
+    );
+  }
   if (status === 'error') {
     return (
       <div className="muted-note" role="alert">
@@ -305,7 +344,6 @@ export default function Community() {
     leaderboard[0] && { person: leaderboard[0], rank: 1 },
     leaderboard[2] && { person: leaderboard[2], rank: 3 },
   ].filter(Boolean);
-  const rest = leaderboard.slice(3);
 
   const tabs = [
     { id: 'curators', label: 'Curators', Icon: UserCheck, count: curators.length - leaderboard.length },
@@ -318,11 +356,11 @@ export default function Community() {
       {/* ---------- leaderboard ---------- */}
       <section aria-labelledby="cm-lb-title">
         <h2 id="cm-lb-title" className="cm-heading">
-          <Eye size={20} aria-hidden="true" /> Most viewed curators
+          <Eye size={18} aria-hidden="true" /> Most viewed curators
         </h2>
 
         {leaderboard.length === 0 ? (
-          <p className="cm-empty">No curator has published a record yet. Rankings appear once records get views.</p>
+          <p className="cm-empty">No curators to rank yet. Rankings appear once curators join and their records get views.</p>
         ) : (
           <>
             <div className="cm-podium">
@@ -330,26 +368,6 @@ export default function Community() {
                 <PodiumCard key={person.id} person={person} rank={rank} />
               ))}
             </div>
-
-            {rest.length > 0 && (
-              <>
-                <h3 className="cm-subheading">Top {LEADERBOARD_SIZE}</h3>
-                <ol className="cm-rows">
-                  {rest.map((p, i) => (
-                    <li key={p.id}>
-                      <ProfileRow
-                        to={`/curators/${p.id}`}
-                        avatar={p}
-                        title={p.name}
-                        subtitle={curatorSubtitle(p)}
-                        rank={i + 4}
-                        views={p.views}
-                      />
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
           </>
         )}
       </section>
@@ -370,7 +388,7 @@ export default function Community() {
                 className={`cm-tab${tab === id ? ' active' : ''}`}
                 onClick={() => changeTab(id)}
               >
-                <Icon size={16} aria-hidden="true" />
+                <Icon size={15} aria-hidden="true" />
                 {label}
                 <span className="cm-count">{Math.max(count, 0)}</span>
               </button>
@@ -379,7 +397,7 @@ export default function Community() {
 
           <div className="cm-tools">
             <label className="cm-filter">
-              <Search size={16} aria-hidden="true" />
+              <Search size={15} aria-hidden="true" />
               <input
                 type="text"
                 value={search}
@@ -389,7 +407,7 @@ export default function Community() {
               />
             </label>
             <button type="button" className="cm-shuffle" onClick={reshuffle} title="Show a different selection">
-              <Shuffle size={16} aria-hidden="true" /> Shuffle
+              <Shuffle size={15} aria-hidden="true" /> Shuffle
             </button>
           </div>
         </div>
@@ -418,6 +436,7 @@ export default function Community() {
                   />
                 ) : tab === 'members' ? (
                   <PlatformCard
+                    to={`/users/${item.id}`}
                     avatar={item}
                     verified={false}
                     name={item.name}

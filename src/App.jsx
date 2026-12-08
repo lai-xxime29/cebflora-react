@@ -60,6 +60,7 @@ export default function App() {
           <Route path="/my-bookmarked-plants" element={<Navigate to="/saved" replace />} />
           <Route path="/institution-profile" element={<InstitutionProfile />} />
           <Route path="/search" element={<SearchResults />} />
+          <Route path="/users/:id" element={<UserProfile />} />
         </Route>
       </Route>
 

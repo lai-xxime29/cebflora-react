@@ -40,7 +40,7 @@
   margin: 0 0 8px;
   font-family: var(--font-serif, Georgia, serif);
   font-size: clamp(1.8rem, 3.2vw, 2.6rem);
-  color: var(--q-lime);
+  color: white;
 }
 .quiz-hero p { margin: 0 0 14px; max-width: 60ch; color: var(--q-muted); font-size: 1.05rem; }
 .hero-chip {
@@ -290,7 +290,6 @@
   transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
 }
 .flash.flipped .flash-inner { transform: rotateY(180deg); }
-.flash:hover .flash-inner { filter: brightness(1.05); }
 .flash-face {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
