@@ -370,68 +370,60 @@ a.cm-pc:hover .cm-pc-go svg { transform: translateX(5px); }
 
 /* ---------- mobile: smaller, and always fits the screen ---------- */
 @media (max-width: 760px) {
-  .community > * { min-width: 0; }
-  .community { gap: 24px; }
-  .cm-heading { margin-bottom: 14px; font-size: 0.92rem; }
-  .cm-heading svg { width: 15px; height: 15px; padding: 5px; }
-
-  /* podium: same arrangement, smaller cards */
-  .cm-podium { gap: 8px; padding-top: 28px; }
-  .cm-podium .cm-pod-label { top: -24px; font-size: 0.78rem; }
-  .cm-podium .cm-pod.rank-1 { max-width: 230px; }
-  .cm-podium .cm-pod.rank-1 .cm-pod-card { padding: 16px 12px 12px; border-radius: 20px; }
-  .cm-podium .cm-pod.rank-1 .cm-pod-avatar { width: 56px; height: 56px; font-size: 1.2rem; margin-bottom: 8px; }
-  .cm-podium .cm-pod.rank-1 .cm-pod-name { font-size: 1rem; }
-  .cm-podium .cm-pod.rank-1 .cm-pod-sub { font-size: 0.72rem; }
-  .cm-podium .cm-pod.rank-1 .cm-pod-views { font-size: 1.8rem; margin-top: 8px; }
-  .cm-podium .cm-pod.rank-1 .cm-pod-unit { font-size: 0.72rem; margin-top: 2px; }
-
-  .cm-podium .cm-pod.rank-2 .cm-pod-card,
-  .cm-podium .cm-pod.rank-3 .cm-pod-card { padding: 12px 6px 10px; border-radius: 16px; }
-  .cm-podium .cm-pod.rank-2 .cm-pod-avatar,
-  .cm-podium .cm-pod.rank-3 .cm-pod-avatar { width: 40px; height: 40px; font-size: 0.95rem; margin-bottom: 6px; }
-  .cm-podium .cm-pod.rank-2 .cm-pod-name,
-  .cm-podium .cm-pod.rank-3 .cm-pod-name { font-size: 0.8rem; }
-  .cm-podium .cm-pod.rank-2 .cm-pod-sub,
-  .cm-podium .cm-pod.rank-3 .cm-pod-sub { font-size: 0.64rem; }
-  .cm-podium .cm-pod.rank-2 .cm-pod-views,
-  .cm-podium .cm-pod.rank-3 .cm-pod-views { font-size: 1.35rem; margin-top: 6px; }
-  .cm-podium .cm-pod.rank-2 .cm-pod-unit,
-  .cm-podium .cm-pod.rank-3 .cm-pod-unit { font-size: 0.66rem; margin-top: 2px; }
-  .cm-podium .cm-pod-rank { top: 6px; left: 7px; width: 18px; height: 18px; font-size: 0.62rem; }
-
-  /* directory header, tabs and search */
-  .cm-dir-title { font-size: 1.15rem; }
-  .cm-dir-sub { margin-bottom: 12px; font-size: 0.76rem; }
-  .cm-toolbar { gap: 8px; margin-bottom: 12px; }
-  .cm-tabs { gap: 6px; }
-  .cm-tab { gap: 5px; min-height: 30px; padding: 4px 10px; font-size: 0.72rem; }
-  .cm-tab svg { width: 13px; height: 13px; }
-  .cm-count { padding: 0 6px; font-size: 0.64rem; }
-  .cm-filter { height: 30px; padding: 0 10px; }
-  .cm-filter input[type="text"] { font-size: 0.76rem; }
-  .cm-shuffle { height: 30px; padding: 0 10px; font-size: 0.72rem; }
-
-  /* directory cards */
-  .cm-pc { gap: 10px; padding: 10px 12px; }
-  .cm-pc-avatar { width: 40px; height: 40px; font-size: 0.9rem; }
-  .cm-pc-name { font-size: 0.98rem; }
-  .cm-pc-role { font-size: 0.76rem; }
-  .cm-pc-desc { margin-top: 4px; font-size: 0.75rem; }
-  .cm-chips li { padding: 2px 9px; font-size: 0.66rem; }
-  .cm-pc-go { font-size: 0.74rem; }
-  .cm-pc-go svg { width: 13px; height: 13px; }
+  .community { gap: 36px; }
+  .cm-podium { flex-direction: column; align-items: center; gap: 14px; }
+  .cm-pod { width: 100%; max-width: 340px; }
+  .cm-pod.rank-1 { order: -1; margin-bottom: 14px; }
+  .cm-pod .cm-pod-card { width: 100%; }
+  .cm-toolbar { flex-direction: column; align-items: stretch; }
+  .cm-tools { flex-direction: column; align-items: stretch; }
+  .cm-filter input[type="text"] { width: 100%; }
+  .cm-row { gap: 12px; padding: 10px 12px 10px 10px; flex-wrap: wrap; }
+  .cm-row-avatar { width: 60px; height: 60px; font-size: 1.3rem; }
+  .cm-row-text strong { font-size: 1.05rem; }
+  .cm-view-btn { width: 100%; text-align: center; padding: 8px 0; }
+  .cm-pc { flex-direction: column; align-items: flex-start; gap: 14px; padding: 16px; }
+  .cm-pc-avatar { width: 84px; height: 84px; font-size: 1.8rem; }
+  .cm-pc-body { padding-right: 0; width: 100%; }
+  .cm-verified { top: 14px; right: 14px; padding: 5px 12px; font-size: 0.8rem; }
 }
 
-@media (max-width: 400px) {
-  .cm-podium { gap: 8px; }
-  .cm-podium .cm-pod.rank-2 .cm-pod-name,
-  .cm-podium .cm-pod.rank-3 .cm-pod-name { font-size: 0.82rem; }
-  .cm-podium .cm-pod.rank-2 .cm-pod-views,
-  .cm-podium .cm-pod.rank-3 .cm-pod-views { font-size: 1.4rem; }
-  .cm-pc { gap: 10px; padding: 10px 12px; }
-  .cm-pc-avatar { width: 40px; height: 40px; font-size: 0.9rem; }
-  .cm-chips li { padding: 3px 9px; font-size: 0.66rem; }
+/* ---------- podium on narrow containers: same 2-1-3 layout, scaled down ---------- */
+.community { container-type: inline-size; }
+
+@container (max-width: 640px) {
+  .cm-podium { flex-direction: row; align-items: center; justify-content: center; gap: 2cqw; padding-top: 34px; }
+  .cm-pod { min-width: 0; }
+  .cm-pod-label { top: -28px; font-size: 0.85rem; gap: 4px; }
+  .cm-pod-label svg { width: 14px; height: 14px; }
+
+  .cm-pod.rank-1 .cm-pod-card { width: 36cqw; padding: 5cqw 2cqw 5cqw; border-radius: 6cqw; }
+  .cm-pod.rank-2 .cm-pod-card { width: 29cqw; padding: 4cqw 1.5cqw 4cqw; border-radius: 5cqw; }
+  .cm-pod.rank-3 .cm-pod-card { width: 28cqw; padding: 4cqw 1.5cqw 3.5cqw; border-radius: 5cqw; }
+
+  .cm-pod.rank-1 .cm-pod-avatar { width: 18cqw; height: 18cqw; font-size: 1.6rem; margin-bottom: 3.5cqw; }
+  .cm-pod.rank-2 .cm-pod-avatar { width: 13cqw; height: 13cqw; font-size: 1.2rem; margin-bottom: 3cqw; }
+  .cm-pod.rank-3 .cm-pod-avatar { width: 12cqw; height: 12cqw; font-size: 1.1rem; margin-bottom: 3cqw; }
+
+  .cm-pod.rank-1 .cm-pod-name { font-size: 0.95rem; letter-spacing: 0.02em; }
+  .cm-pod.rank-2 .cm-pod-name,
+  .cm-pod.rank-3 .cm-pod-name { font-size: 0.78rem; letter-spacing: 0.02em; }
+
+  .cm-pod.rank-1 .cm-pod-sub { font-size: 0.68rem; }
+  .cm-pod.rank-2 .cm-pod-sub,
+  .cm-pod.rank-3 .cm-pod-sub { font-size: 0.58rem; }
+
+  .cm-pod.rank-1 .cm-pod-views { font-size: 2rem; margin-top: 3.5cqw; }
+  .cm-pod.rank-2 .cm-pod-views { font-size: 1.5rem; margin-top: 3cqw; }
+  .cm-pod.rank-3 .cm-pod-views { font-size: 1.3rem; margin-top: 3cqw; }
+
+  .cm-pod.rank-1 .cm-pod-unit { font-size: 0.75rem; margin-top: 2px; }
+  .cm-pod.rank-2 .cm-pod-unit,
+  .cm-pod.rank-3 .cm-pod-unit { font-size: 0.65rem; margin-top: 2px; }
+
+  .cm-pod-rank { top: 8px; left: 8px; width: 20px; height: 20px; font-size: 0.65rem; }
+  .cm-pod:hover .cm-pod-card,
+  .cm-pod:focus-visible .cm-pod-card { transform: translateY(-3px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
