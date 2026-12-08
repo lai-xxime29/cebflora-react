@@ -11,7 +11,7 @@ import SavedPlants from './pages/SavedPlants';
 import PlantDetail from './pages/PlantDetail';
 import ManagePlants from './pages/ManagePlants';
 import PlantEdit from './pages/PlantEdit';
-import UserProfile from './pages/UserProfile';
+import UserProfile from './pages/Myaccount';
 import ComingSoon from './pages/ComingSoon';
 import Quiz from './pages/Quiz';
 import Community from './pages/Community';
@@ -19,6 +19,7 @@ import CuratorProfile from './pages/CuratorProfile';
 import ApplyCurator from './pages/ApplyCurator';
 import AdminApp from './admin/AdminApp';
 import InstitutionProfile from './pages/InstitutionProfile';
+import Myaccount from './pages/Myaccount';
 
 export default function App() {
   return (
@@ -51,6 +52,7 @@ export default function App() {
           {/* Old address, kept so existing links and bookmarks still work */}
           <Route path="/my-bookmarked-plants" element={<Navigate to="/saved" replace />} />
           <Route path="/institution-profile" element={<InstitutionProfile />} />
+          <Route path="/myaccount" element={<Myaccount />} />
         </Route>
       </Route>
 
