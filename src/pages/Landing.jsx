@@ -3,10 +3,15 @@ import LandingNavbar from '../components/LandingNavbar';
 import FlipCard from '../components/FlipCard';
 import Footer from '../components/Footer';
 import usePageTitle from '../lib/usePageTitle';
+import PageLoader from '../components/PageLoader';
+import usePageLoading from '../lib/usePageLoading';
 import '../styles/landing.css';
 
 export default function Landing() {
   usePageTitle('CebFlora — A Cebu-based Local Web Herbarium');
+  const loading = usePageLoading();
+
+  if (loading) return <PageLoader variant="landing" />;
 
   return (
     <>

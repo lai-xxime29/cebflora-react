@@ -5,6 +5,8 @@ import { describeAuthError } from '../lib/errors';
 import Brand from '../components/Brand';
 import PasswordInput from '../components/PasswordInput';
 import usePageTitle from '../lib/usePageTitle';
+import PageLoader from '../components/PageLoader';
+import usePageLoading from '../lib/usePageLoading';
 import '../styles/auth.css';
 
 // ---- which fields have a problem? Returns { fieldName: 'message' } for every one at once ----
@@ -42,6 +44,7 @@ function FieldError({ id, message }) {
 
 export default function ResetPassword() {
   usePageTitle('CebFlora — New Password');
+  const loading = usePageLoading();
   const navigate = useNavigate();
 
   const [password, setPassword] = useState('');
@@ -91,6 +94,8 @@ export default function ResetPassword() {
       setSubmitting(false);
     }
   };
+
+  if (loading) return <PageLoader fields={2} />;
 
   return (
     <div className="auth-page">

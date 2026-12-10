@@ -20,7 +20,7 @@ const FILTERS = [
   { value: 'all',       label: 'All statuses' },
   { value: 'published', label: 'Published' },
   { value: 'draft',     label: 'Draft' },
-  { value: 'pending',   label: 'Awaiting verification' },
+  { value: 'pending',   label: 'Pending' },
 ];
 
 export default function ManagePlants() {
@@ -190,7 +190,7 @@ export default function ManagePlants() {
           <span><b>{plants.length}</b> Total entries</span>
           <span><b>{count('published')}</b> Published</span>
           <span><b>{count('draft')}</b> Drafts</span>
-          <span><b>{count('pending')}</b> Awaiting verification</span>
+          <span><b>{count('pending')}</b> Pending</span>
         </div>
       </div>
       <ul className="activity-list">

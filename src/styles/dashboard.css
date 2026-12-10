@@ -831,3 +831,41 @@ form.search-box { margin: 0; }
   .specimen-info .tags { gap: 6px; padding-top: 12px; }
   .specimen-info .tag { padding: 4px 10px; font-size: 0.66rem; }
 }
+
+
+/* =====================================================================
+   FIXES: narrow phones (search box overflow) + notification outro
+   ===================================================================== */
+
+/* An <input> will not shrink below its default width inside a flex row unless min-width is 0.
+   That is what pushed the search text out of its pill on narrow phones. */
+.topbar .search-box { min-width: 0; }
+.topbar .search-box input[type="text"] { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+
+/* very narrow phones: make everything in the top bar a little smaller so it all fits */
+@media (max-width: 480px) {
+  .app-shell .topbar,
+  .app-shell.nav-collapsed .topbar { margin: 0 10px 0 62px; gap: 8px; padding: 12px 0; }
+  .topbar .search-box { height: 40px; padding: 0 10px; gap: 6px; }
+  .topbar .search-box .search-submit svg { width: 17px; height: 17px; }
+  .topbar .search-box input[type="text"] { font-size: 0.85rem; }
+  .topbar .search-box .search-clear { width: 20px; height: 20px; }
+  .icon-btn { padding: 2px; }
+  .icon-btn > svg:first-child { width: 22px; height: 22px; }
+  .avatar-btn { width: 36px; height: 36px; font-size: 0.95rem; }
+  .dropdown-panel.notif-panel { width: min(360px, calc(100vw - 20px)); }
+}
+
+/* outro: clicking the bell (or the avatar) again fades and shrinks the open panel away */
+@keyframes popOut {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-6px) scale(0.97); }
+}
+.dropdown-panel.closing {
+  animation: popOut 0.16s ease-in forwards;
+  pointer-events: none;
+}
+
+/* a notification's unread highlight fades out when it is read */
+.notif-item { transition: background 0.25s ease; }
+.notif-dot { transition: background 0.25s ease; }

@@ -1,0 +1,112 @@
+/* ===== Page loading: skeleton blocks with a shine that sweeps across ===== */
+@keyframes skel-sweep {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+
+.skel {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+}
+.skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 85%
+  );
+  animation: skel-sweep 1.4s ease-in-out infinite;
+}
+
+/* read out by screen readers only */
+.skel-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- shapes ---- */
+.skel-line   { height: 14px; }
+.skel-line.sm { height: 10px; }
+.skel-circle { flex: none; width: 60px; height: 60px; border-radius: 50%; }
+.skel-pill   { height: 38px; border-radius: 8px; }
+.skel-input  { height: 46px; border-radius: 6px; }
+.skel-button { height: 46px; margin-top: 22px; border-radius: 8px; }
+.skel-tabs   { height: 42px; margin-bottom: 22px; border-radius: 8px; }
+.skel-title  { height: 28px; width: 70%; margin-bottom: 14px; }
+
+.w30 { width: 30%; }
+.w40 { width: 40%; }
+.w60 { width: 60%; }
+.w80 { width: 80%; }
+.w100 { width: 100%; }
+
+/* ---- auth pages (Login, Forgot password, Reset password) ---- */
+.skel-return {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  width: 150px;
+}
+.skel-card { text-align: left; }
+.skel-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.skel-brand-text { flex: 1; display: grid; gap: 8px; }
+.skel-field { margin-bottom: 18px; }
+.skel-field .skel-line { margin-bottom: 8px; }
+
+/* ---- landing page ---- */
+.skel-landing {
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 50px 50px 40px;
+}
+.skel-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.skel-nav-brand { display: flex; align-items: center; gap: 10px; flex: 1; }
+.skel-nav-brand .skel-line { width: 140px; }
+.skel-nav-links { display: flex; gap: 16px; }
+.skel-nav-links .skel-pill { width: 90px; height: 32px; }
+.skel-hero {
+  max-width: 520px;
+  margin: 12vh 0 0 auto;
+  display: grid;
+  gap: 16px;
+}
+.skel-hero .skel { margin-left: auto; }
+.skel-hero .skel-h1 { height: 46px; }
+.skel-hero .skel-cta { height: 48px; width: 220px; border-radius: 8px; margin-top: 8px; }
+
+@media (max-width: 768px) {
+  .skel-landing { padding: 24px 20px 32px; }
+  .skel-hero { margin-top: 8vh; margin-left: 0; }
+  .skel-hero .skel { margin-left: 0; }
+  .skel-nav-links .skel-pill:not(:last-child) { display: none; }
+}
+
+/* no sweep for people who asked their device for less motion (the grey blocks still show) */
+@media (prefers-reduced-motion: reduce) {
+  .skel::after { animation: none; display: none; }
+}

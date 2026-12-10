@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import { describeAuthError } from '../lib/errors';
 import usePageTitle from '../lib/usePageTitle';
+import PageLoader from '../components/PageLoader';
+import usePageLoading from '../lib/usePageLoading';
 import '../styles/auth.css';
 import '../styles/style.css';
 
@@ -34,6 +36,7 @@ function FieldError({ id, message }) {
 
 export default function ForgotPassword() {
   usePageTitle('CebFlora — Find Your Account');
+  const loading = usePageLoading();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -89,6 +92,8 @@ export default function ForgotPassword() {
       setSubmitting(false);
     }
   };
+
+  if (loading) return <PageLoader fields={1} />;
 
   return (
     <div className="auth-page">

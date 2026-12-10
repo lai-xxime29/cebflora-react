@@ -7,6 +7,8 @@ import { describeAuthError } from '../lib/errors';
 import Brand from '../components/Brand';
 import PasswordInput from '../components/PasswordInput';
 import usePageTitle from '../lib/usePageTitle';
+import PageLoader from '../components/PageLoader';
+import usePageLoading from '../lib/usePageLoading';
 import '../styles/style.css';
 import '../styles/auth.css';
 
@@ -146,6 +148,7 @@ function ErrorLine({ id, message, onCreate }) {
 
 export default function Login() {
   usePageTitle('CebFlora — Sign In');
+  const loading = usePageLoading();
   const navigate = useNavigate();
 
   const [tab, setTab] = useState('signin'); // 'signin' | 'signup'
@@ -344,6 +347,9 @@ export default function Login() {
       setSubmitting(false);
     }
   };
+
+  // every hook is above this line, so it is safe to return early here
+  if (loading) return <PageLoader brand tabs fields={2} />;
 
   const se = signin.errors;
   const ue = signup.errors;

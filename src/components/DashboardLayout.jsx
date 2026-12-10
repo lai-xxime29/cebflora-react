@@ -22,6 +22,9 @@ const NAV_ITEMS = [
 ];
 const ACCOUNT_ITEM = { path: '/account', label: 'Account', Icon: User }; // opened from the profile menu, not the sidebar
 
+// How long a dropdown plays its exit animation before it is removed (same as popOut in dashboard.css)
+const PANEL_OUT_MS = 160;
+
 // Same breakpoint as the @media rule in dashboard.css
 const isMobile = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 800px)').matches;
 
@@ -160,6 +163,8 @@ export default function DashboardLayout() {
   const urlQuery = searchParams.get('q') ?? '';
 
   const [openPanel, setOpenPanel] = useState(null); // 'notif' | 'account' | null
+  const [closing, setClosing] = useState(false);    // true while the open dropdown plays its exit animation
+  const closeTimer = useRef(null);
   const [panelError, setPanelError] = useState('');
   const [collapsed, setCollapsed] = useState(isMobile); // starts collapsed on phones
   const [query, setQuery] = useState(pathname === '/search' ? urlQuery : '');
@@ -181,18 +186,39 @@ export default function DashboardLayout() {
     if (pathname === '/search') setQuery(urlQuery);
   }, [pathname, urlQuery]);
 
+  // never leave the exit timer running after the layout is gone
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
   const pageTitle = titleFor(pathname);
   usePageTitle(`CebFlora — ${pathname === '/search' ? 'Search Results' : pageTitle}`);
 
   const navItems = NAV_ITEMS.filter((i) => !i.roles || i.roles.includes(profile?.role));
   const current = activePath(pathname, state?.from, parent);
 
+  // closes whatever dropdown is open right away (used when the page changes or an item is chosen)
+  const hidePanels = () => {
+    clearTimeout(closeTimer.current);
+    setClosing(false);
+    setOpenPanel(null);
+  };
   const togglePanel = (name) => {
     setPanelError('');
-    setOpenPanel((p) => (p === name ? null : name));
+    clearTimeout(closeTimer.current);
+    if (openPanel === name && !closing) {
+      // clicking the same icon again: play the exit animation, then remove the panel
+      setClosing(true);
+      closeTimer.current = setTimeout(() => {
+        setOpenPanel(null);
+        setClosing(false);
+      }, PANEL_OUT_MS);
+    } else {
+      // opening it, switching to the other panel, or re-opening one that was still closing
+      setClosing(false);
+      setOpenPanel(name);
+    }
   };
   const goTo = (path) => {
-    setOpenPanel(null);
+    hidePanels();
     setPanelError('');
     if (isMobile()) setCollapsed(true); // close the drawer after choosing a page
     navigate(path);
@@ -201,7 +227,7 @@ export default function DashboardLayout() {
   const handleSearch = (e) => {
     e.preventDefault();
     const term = query.trim();
-    setOpenPanel(null);
+    hidePanels();
     navigate(term ? `/search?q=${encodeURIComponent(term)}` : '/search');
   };
 
@@ -255,7 +281,7 @@ export default function DashboardLayout() {
 
       <div className={`main-column${isPlainPage(pathname) ? ' plain' : ''}`}>
         <header className="topbar">
-          <Breadcrumbs trail={trailFor(pathname, state, parent)} onNavigate={() => setOpenPanel(null)} />
+          <Breadcrumbs trail={trailFor(pathname, state, parent)} onNavigate={hidePanels} />
 
           <form className="search-box" role="search" onSubmit={handleSearch}>
             {/* decorative only: the icon is not clickable, searching happens by typing and pressing Enter */}
@@ -301,7 +327,7 @@ export default function DashboardLayout() {
           </button>
 
           {openPanel === 'notif' && (
-            <div className="dropdown-panel notif-panel">
+            <div className={`dropdown-panel notif-panel${closing ? ' closing' : ''}`}>
               <div className="notif-head">
                 <strong>Notifications</strong>
                 {notifications.length > 0 && (
@@ -361,7 +387,7 @@ export default function DashboardLayout() {
           )}
 
           {openPanel === 'account' && (
-            <div className="dropdown-panel">
+            <div className={`dropdown-panel${closing ? ' closing' : ''}`}>
               <div className="dropdown-email">{profile?.email}</div>
               <div className="dropdown-item" onClick={() => goTo(ACCOUNT_ITEM.path)}>
                 <ACCOUNT_ITEM.Icon size={16} strokeWidth={2.2} aria-hidden="true" />
@@ -370,7 +396,7 @@ export default function DashboardLayout() {
               <div
                 className="dropdown-item"
                 onClick={() => {
-                  setOpenPanel(null);
+                  hidePanels();
                   if (profile?.role === 'admin') navigate('/admin/help'); // admins review reports on the admin Help & Safety page
                   else setHelpOpen(true);
                 }}
