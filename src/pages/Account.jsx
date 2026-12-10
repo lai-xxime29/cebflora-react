@@ -154,6 +154,7 @@ export default function Profile() {
 
   const [member, setMember] = useState(null);
   const [application, setApplication] = useState(null); // latest approved curator_applications row
+  const [hasPending, setHasPending] = useState(false);   // a curator application is waiting for review
   const [bookmarks, setBookmarks] = useState([]);       // [{ at, plant }]
   const [published, setPublished] = useState([]);
   const [verifiedRows, setVerifiedRows] = useState([]);
@@ -195,12 +196,13 @@ export default function Profile() {
     setPage(1);
     setTab('intro');
     setBookmarksFailed(false);
+    setHasPending(false);
     setEditing(false);
     setSaveMsg(null);
     setPhotoMsg(null);
 
     (async () => {
-      const [prof, saved, made, checked, app] = await Promise.all([
+      const [prof, saved, made, checked, app, pend] = await Promise.all([
         // select('*') so a missing About column never breaks the page
         supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
         supabase
@@ -228,6 +230,14 @@ export default function Profile() {
           .order('reviewed_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
+        // a pending (not yet reviewed) curator application, if any
+        supabase
+          .from('curator_applications')
+          .select('id')
+          .eq('user_id', uid)
+          .eq('status', 'pending')
+          .limit(1)
+          .maybeSingle(),
       ]);
       if (cancelled) return;
 
@@ -236,6 +246,7 @@ export default function Profile() {
 
       // Everything else is optional: a failed query only leaves that part empty.
       if (app.error) console.error(app.error);
+      if (pend.error) console.error(pend.error);
       if (made.error) console.error(made.error);
       if (checked.error) console.error(checked.error);
       if (saved.error) {
@@ -252,13 +263,14 @@ export default function Profile() {
 
       setMember(prof.data);
       setApplication(app.data ?? null);
+      setHasPending(Boolean(pend.data));
       setPublished(made.data ?? []);
       setVerifiedRows(checked.data ?? []);
       setState('ready');
     })();
 
     return () => { cancelled = true; };
-  }, [uid]);
+  }, [uid, profile?.role]); // reloads when an admin changes this person's role
 
   // follows the live bookmark state, so a removed bookmark disappears right away
   const items = useMemo(
@@ -285,14 +297,14 @@ export default function Profile() {
     verifiedRows.forEach((p) => {
       if (p.verified_at) events.push({ at: p.verified_at, text: `Verified ${nameOf(p)}` });
     });
-    if (application?.reviewed_at) {
+    if (member?.role === 'curator' && application?.reviewed_at) {
       events.push({ at: application.reviewed_at, text: 'Curator application approved' });
     }
     return events
       .filter((e) => e.at)
       .sort((a, b) => new Date(b.at) - new Date(a.at))
       .slice(0, ACTIVITY_COUNT);
-  }, [bookmarks, published, verifiedRows, application]);
+  }, [bookmarks, published, verifiedRows, application, member?.role]);
 
   // Escape closes the delete dialog (unless a delete is running)
   useEffect(() => {
@@ -614,9 +626,10 @@ export default function Profile() {
   }
 
   const name = member.full_name || 'Unnamed member';
-  const affiliation = application?.affiliation;
+  // a demoted user is no longer verified, even if an old approved application exists
+  const isVerifiedCurator = member.role === 'curator';
+  const affiliation = isVerifiedCurator ? application?.affiliation : null;
   const count = items.length;
-  const isVerifiedCurator = member.role === 'curator' || Boolean(application);
   const roleLabel = member.role ? member.role.charAt(0).toUpperCase() + member.role.slice(1) : 'None';
   const aboutText = typeof member[ABOUT_COLUMN] === 'string' ? member[ABOUT_COLUMN].trim() : '';
 
@@ -752,7 +765,7 @@ export default function Profile() {
                 </li>
                 <li>
                   <ShieldCheck aria-hidden="true" strokeWidth={1.75} />
-                  <span>Verified by Platform on: {fmtDate(application?.reviewed_at) || 'None'}</span>
+                  <span>Verified by Platform on: {(isVerifiedCurator && fmtDate(application?.reviewed_at)) || 'None'}</span>
                 </li>
                 <li>
                   <Mail aria-hidden="true" strokeWidth={1.75} />
@@ -841,10 +854,18 @@ export default function Profile() {
             <div className="mp-security-row">
               <div>
                 <h3 id="mp-apply-title">Become a Curator</h3>
-                <p>Share your plant expertise by applying to become a verified curator.</p>
+                <p>{hasPending
+                    ? 'Your application is under review.'
+                    : 'Share your plant expertise by applying to become a verified curator.'}</p>
               </div>
-              <button type="button" className="mp-outline" onClick={() => navigate('/apply-curator')}>
-                Apply as Curator
+              <button
+                type="button"
+                className="mp-outline"
+                onClick={() => navigate('/apply-curator')}
+                disabled={hasPending}
+                aria-disabled={hasPending}
+              >
+                {hasPending ? 'Pending' : 'Apply as Curator'}
               </button>
             </div>
           </div>

@@ -18,7 +18,9 @@ import '../styles/bookmarks.css'; // .bm-error / .bm-retry for the saved-plants 
 
 const PAGE_SIZE = 8; // cards per page in "Continue where you left off"
 
+
 export default function Dashboard() {
+  
   const { profile } = useAuth();
   const navigate = useNavigate();
   const { ids: savedIds, toggle } = useBookmarks();
@@ -66,7 +68,7 @@ export default function Dashboard() {
       .finally(() => !cancelled && setLoading(false));
 
     return () => { cancelled = true; };
-  }, [profile.id]);
+  }, [profile.id, profile.role]);
 
   const pageCount = Math.ceil(recents.length / PAGE_SIZE);
   const visibleRecents = recents.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);

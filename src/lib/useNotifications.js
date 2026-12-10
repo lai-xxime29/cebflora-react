@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabaseClient';
 
 const LIMIT = 20;
@@ -22,7 +22,11 @@ export function timeAgo(iso) {
 
 // Loads the signed-in user's notifications, listens for new ones in real time,
 // and lets the bell mark them as read.
-export function useNotifications(userId) {
+export function useNotifications(userId, onInsert) {
+  // always calls the latest callback without resubscribing
+  const onInsertRef = useRef(onInsert);
+  useEffect(() => { onInsertRef.current = onInsert; }, [onInsert]);
+
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -74,6 +78,7 @@ export function useNotifications(userId) {
           setItems((prev) =>
             prev.some((i) => i.id === row.id) ? prev : [row, ...prev].slice(0, LIMIT)
           );
+          if (typeof onInsertRef.current === 'function') onInsertRef.current(row);
         }
       )
       .on(
