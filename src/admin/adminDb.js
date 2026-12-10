@@ -59,11 +59,9 @@ function makeSupabaseDb() {
   const toUser = r => ({ id: r[U.id], name: r[U.name] || r[U.email] || 'Unnamed user', email: r[U.email] || '', role: r[U.role] || null, profileViews: Number(r.profile_views) || 0 });
   const toApp = r => ({ id: r[A.id], userId: r[A.user], docs: parseDocs(r[A.docs]), status: r[A.status],
     affiliation: r[A.affiliation] || '', submittedAt: r[A.submitted] || null, reviewedAt: r[A.reviewedAt] || null });
- const toRec = r => ({ id: r[R.id], sci: r[R.sci], family: r[R.family], genus: r[R.genus], local: r[R.local],
-  zone: r[R.zone], status: r[R.status], publisher: r[R.publisher] == null ? null : r[R.publisher],
-  updatedAt: r[R.updated] || null,
-  views: Number(r.view_count ?? r.views ?? r.views_count ?? 0) || 0 });
-  
+  const toRec = r => ({ id: r[R.id], sci: r[R.sci], family: r[R.family], genus: r[R.genus], local: r[R.local],
+    zone: r[R.zone], status: r[R.status], publisher: r[R.publisher] == null ? null : r[R.publisher], updatedAt: r[R.updated] || null } );
+
   const users = async () => ok(await sb.from(U.table).select('*').order(U.name)).map(toUser);
   const apps = async () => ok(await sb.from(A.table).select('*')).map(toApp);
   const records = async () => ok(await sb.from(R.table).select('*').order(R.sci)).map(toRec);
@@ -138,7 +136,12 @@ function makeSupabaseDb() {
       const rows = ok(await sb.from(U.table).delete().eq(U.id, id).select());
       if (!rows || !rows.length) throw new Error('The user was not deleted. Check the admin delete policy in supabase-admin-dashboard.sql.');
     },
-
+        // Deletes the sign-in account (auth.users) and the profile, and keeps the plants.
+    async deleteUser(id) {
+      const { error } = await sb.rpc('admin_delete_user', { target: id });
+      if (error) throw error;
+    },
+    
     async setRecordStatus(id, status) {
       const rows = ok(await sb.from(R.table).update({ [R.status]: status }).eq(R.id, id).select());
       if (!rows || !rows.length) throw new Error('The plant was not updated. Check the admin policies in supabase-admin-dashboard.sql.');
