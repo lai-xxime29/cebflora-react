@@ -56,7 +56,7 @@
     display: flex !important;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 50px;
+    padding: 20px 50px;
     line-height: 1.5;
     transform: translateY(30px);
   }
@@ -164,34 +164,17 @@
   font-family: var(--font-serif);
 }
 
+/* cards are static: the text is always visible, no flip / hover / slide-in effect */
 .p-search > span,
 .p-learn > span,
 .p-save > span {
   display: block;
-  transform: translateY(-10px);
-  opacity: 0;
-  transition: transform 0.4s ease, opacity 0.4s ease;
-}
-
-.loc.is-open .p-search > span,
-.loc.is-open .p-learn > span,
-.loc.is-open .p-save > span {
-  transform: translateY(0);
-  opacity: 1;
-}
-
-.loc:hover {
-  transform: scale(1.05);
-  transition-timing-function: all ease-in-out;
-  transition: .4s;
 }
 
 .loc1{
   position:relative;
   top: -170px;
   left: 20px;
-  transition-timing-function: all ease-in-out;
-  transition: .4s;
 }
 
 .num-01{
@@ -225,8 +208,6 @@
   position:relative;
   top: -150px;
   left: 5px;
-  transition-timing-function: all ease-in-out;
-  transition: .4s;
 }
 .num-02{
   top: 98px;
@@ -257,8 +238,6 @@
   position:relative;
   top: -90px;
   left: 20px;
-  transition-timing-function: all ease-in-out;
-  transition: .4s;
 }
 .num-03{
   top: -150px;
@@ -503,7 +482,7 @@
 
 footer {
   background: #041706;
-  padding: 48px 80px;
+  padding: 14px 60px 8px;
   display: flex;
   flex-wrap:wrap;
   justify-content: space-between;
@@ -512,20 +491,21 @@ footer {
 footer .footer-col h4 
 { 
   color: var(--color-accent-ygreen); 
-  margin-bottom: 10px; 
+  margin-bottom: 6px; 
 }
 
 footer .footer-col a{ 
   display: block; 
   color: var(--color-text-muted); 
-  margin-bottom: 8px; 
+  margin-bottom: 4px; 
 }
 footer .footer-bottom {
   position: relative;
   flex: 0 0 100%;   
-  top: 30px;                      
+  top: 0;
+  margin-top: 8px;
   border-top: 1px solid rgba(255,255,255,1); 
-  padding-top: 10px;
+  padding-top: 6px;
   text-align: center;
   font-size: 0.85rem;
   font-weight: 600;
@@ -536,154 +516,237 @@ footer .footer-bottom {
 footer .brand{
     justify-content: center;   
     gap: 2px;         
-    margin-top: 30px;  
+    margin-top: 0;  
 }
 
+footer .brand-logo {
+    width: 40px;
+    height: 40px;
+}
 
 /* =========================================================
-   MOBILE / TABLET
-   The desktop layout is built from pixel offsets (left: 140px, top: -170px, rotated labels...).
-   Below 924px the three "How it works" cards no longer fit in one row
-   (3 x 260px + gaps + padding), so every offset is switched off here and the page
-   becomes one clean column.
+   MOBILE / TABLET  (max-width: 924px)
+   Navbar, hero, "Rooted in Trust", the closing section and the footer are
+   re-stacked into one compact column.
+
+   "How CebFlora Works" and "Fully Experience" keep the laptop look (offsets,
+   slanted / rotated text, spacing). Their laptop pixels are multiplied by a
+   unit that is a fraction of the screen width, so everything shrinks together:
+     --su  section 1: one card = 432 laptop px; the cards are stacked 1, 2, 3
+     --xu  section 3: laid out like a 1536px-wide laptop screen
+   Bigger / smaller text there = change the 590 or the 1536.
    ========================================================= */
 @media (max-width: 924px) {
 
+  :root {
+    --su: calc(100vw / 590);
+    --xu: calc(100vw / 1536);
+  }
+
   /* ---------- navbar + hero ---------- */
-  .navbar { padding: 16px 20px; transform: none; }
-  .navbar .nav-actions { left: 0; font-size: 1rem; text-align: right; }
-  .brand-logo { width: 44px; height: 44px; }
-  .brand-name { font-size: 1.1rem; }
-  .brand-tagline { font-size: 0.6rem; }
-  .p { transform: none; font-size: 0.75rem; }
+  .navbar { padding: 12px 20px; transform: none; }
+  .navbar .nav-actions { left: 0; font-size: 0.95rem; text-align: right; }
+  .navbar .nav-actions:hover { transform: none; text-decoration: none; }  /* no sticky hover-zoom after a tap */
+  .brand-logo { width: 40px; height: 40px; flex-shrink: 0; }
+  .brand-name { font-size: 1.05rem; }
+  .brand-tagline { font-size: 0.55rem; }
+  .p { transform: none; font-size: 0.72rem; margin: 2px 0 0; }
+  .nav-wrapper { text-align: right; }
 
-  .hero { padding: 24px 24px 56px; min-height: 80dvh; }
+  .hero { padding: 16px 24px 40px; min-height: 60dvh; animation-duration: 1s; }
   .hero-content { max-width: 100%; margin: 0 auto; text-align: center; transform: none; }
-  .hero h1 { transform: none; font-size: clamp(2.2rem, 10vw, 3.4rem); margin: 0 0 16px; }
-  .hero p { font-size: 1rem; }
-  .hero .hero-note { margin-top: 24px; font-size: 1.05rem; }
+  .hero h1 { transform: none; font-size: clamp(1.9rem, 8.5vw, 2.6rem); margin: 0 0 12px; }
+  .hero p { font-size: 0.95rem; margin-bottom: 20px; }
+  .hero .hero-note { margin-top: 18px; font-size: 0.95rem; }
 
-  /* ---------- shared: one column, never wider than a comfortable reading width ---------- */
+  /* ---------- shared: one column, comfortable reading width (used by "Rooted in Trust") ---------- */
   .trust-cards {
     grid-template-columns: 1fr;
-    gap: 32px;
+    gap: 20px;
     left: 0;
-    margin-top: 28px;
+    margin-top: 20px;
     width: 100%;
-    max-width: 560px;
+    max-width: 480px;
     margin-inline: auto;
   }
-  .section1 { overflow-x: clip; }
 
-  /* ---------- "How CebFlora Works" cards ---------- */
-  .section1 { padding: 28px 20px 40px; min-height: auto; }
-  .h2-how { font-size: clamp(1.7rem, 8vw, 2.2rem); top: 0; left: 0; }
-  .h2-ex  { top: 0; left: 0; }
+  /* ---------- "How CebFlora Works": cards stacked 1, 2, 3, each keeps its laptop look ---------- */
+  .section1 { padding: calc(20 * var(--su)) calc(79 * var(--su)) calc(30 * var(--su)); min-height: 0; overflow-x: clip; }
+  .h2-how { font-size: calc(30 * var(--su)); top: calc(20 * var(--su)); left: 0; }
+  .h2-ex  { font-size: calc(17 * var(--su)); top: calc(-10 * var(--su)); left: 0; }
 
-  /* cancel every desktop offset */
-  .loc1, .loc2, .loc3,
-  .num-01, .num-02, .num-03,
-  .wrapper-search, .wrapper-learn, .wrapper-save,
-  .p-search, .p-learn, .p-save {
-    top: 0;
+  .section1 .trust-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
     left: 0;
-    transform: none;
+    margin: calc(24 * var(--su)) 0 0;
+    width: auto;
+    max-width: none;
   }
-  .loc:hover { transform: none; }          /* a hover-zoom sticks after a tap on phones */
-  .p-search, .p-learn, .p-save { padding: 0 12px; text-align: left; }
 
-  /* flex column so every card has the same order: number, title, image, text */
-  .loc { display: flex; flex-direction: column; gap: 8px; }
-  .loc .h4 { order: 1; }
-  .loc h3 { order: 2; }
-  .loc .card-image-frame { order: 3; }
-  .loc p { order: 4; }
+  .section1 .h4 { font-size: calc(38.4 * var(--su)); }
+  .p-search, .p-learn, .p-save { font-size: calc(16 * var(--su)); }
+  .wrapper-search, .wrapper-learn, .wrapper-save { font-size: calc(19.2 * var(--su)); }
 
-  /* phones have no hover, so show the text without needing a tap */
-  .p-search > span, .p-learn > span, .p-save > span {
-    opacity: 1;
-    transform: none;
-  }
+  /* card 1 */
+  .loc1 { top: 0; left: calc(20 * var(--su)); margin-top: calc(-180 * var(--su)); }
+  .num-01 { top: calc(105 * var(--su)); left: calc(50 * var(--su)); }
+  .p-search { padding-right: calc(45 * var(--su)); padding-left: calc(45 * var(--su)); }
+  .wrapper-search { top: calc(450 * var(--su)); left: calc(-220 * var(--su)); }
+
+  /* card 2 */
+  .loc2 { top: 0; left: calc(5 * var(--su)); margin-top: calc(-110 * var(--su)); }
+  .num-02 { top: calc(98 * var(--su)); left: calc(15 * var(--su)); }
+  .p-learn { padding-right: calc(20 * var(--su)); padding-left: calc(20 * var(--su)); }
+  .wrapper-learn { top: calc(10 * var(--su)); left: calc(90 * var(--su)); }
+
+  /* card 3 (slanted text stays slanted: the rotate() comes from the laptop rules) */
+  .loc3 { top: 0; left: calc(20 * var(--su)); margin-top: calc(-40 * var(--su)); margin-bottom: calc(-200 * var(--su)); }
+  .num-03 { top: calc(-150 * var(--su)); left: calc(10 * var(--su)); }
+  .p-save { padding-right: calc(50 * var(--su)); padding-left: calc(50 * var(--su)); top: calc(-230 * var(--su)); left: calc(30 * var(--su)); }
+  .wrapper-save { top: calc(125 * var(--su)); left: calc(277 * var(--su)); }
 
   /* ---------- "Rooted in Trust" ---------- */
-  .section2 { padding: 40px 20px; min-height: auto; }
-  .h2-secmain, .p-secmain, .pos { top: 0; left: 0; }
-  .p-secmain { margin-bottom: 0; }
-  .trust-card { left: 0; padding: 22px; }
-  .trust-card p { text-align: left; }
-
-  /* ---------- "Fully experience" ---------- */
-  /* On desktop .h2loc is a flex ROW. On a phone that put "THE DIGITAL HERBARIUM" to the right of
-     "EXPERIENCE", off the edge of the screen. Stack it instead. */
-  .h2loc { display: block; left: 0; top: 0; gap: 0; }
-  .sec3 { font-size: clamp(1.9rem, 10vw, 3.5rem); line-height: 1.1; }
-  .sub {
-    display: block;
+  .section2 { padding: 32px 20px; min-height: 0; }
+  .h2-secmain {
     top: 0; left: 0;
+    font-size: clamp(1.5rem, 7vw, 2rem);
+    line-height: 1.2;
+    margin: 0 0 10px;
+  }
+  .p-secmain {
+    top: 0; left: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin: 0 0 20px;
+  }
+  .pos { top: 0; left: 0; margin-top: 0; gap: 14px; }
+  .trust-card {
+    left: 0;
+    padding: 16px 18px;
+    box-shadow: 0 4px 14px rgba(208, 222, 205, 0.25);
+  }
+  .cardfstyle { font-size: 1rem; margin: 0 0 6px; }
+  .trust-card p { text-align: left; font-size: 0.85rem; line-height: 1.5; margin: 0; }
+
+  /* ---------- "Fully experience": laptop layout, scaled ---------- */
+  .section-experience .trust-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(24 * var(--xu));
+    left: calc(-25 * var(--xu));
+    margin: calc(40 * var(--xu)) 0 0;
     width: auto;
-    margin-top: 14px;
-    font-size: clamp(0.85rem, 3.8vw, 1.2rem);
-    letter-spacing: 3px;
-    text-align: left;
+    max-width: none;
   }
 
-  /* each device image keeps its own box; the label moves OUT of the picture, centred just below it */
-  .frame1, .frame2 {
-    top: 0; bottom: 0; left: 0;
-    width: 100%;
-    max-width: 520px;
-    margin: 0 auto 56px;
-  }
-  .fstyle1, .fstyle2 {
-    position: absolute;
-    top: 100%; bottom: auto;
-    left: 0; right: 0;
-    margin: 12px 0 0;
-    text-align: center;
-    transform: none;
-    font-size: clamp(0.85rem, 3.8vw, 1.1rem);
-    letter-spacing: 3px;
+  .section2.section-experience { padding: calc(55 * var(--xu)) calc(48 * var(--xu)); min-height: calc(900 * var(--xu)); }
+
+  .h2loc { left: calc(165 * var(--xu)); top: calc(40 * var(--xu)); gap: calc(150 * var(--xu)); }
+  .sec3 { font-size: calc(64 * var(--xu)); }
+  .sub {
+    top: calc(-20 * var(--xu));
+    left: calc(290 * var(--xu));
+    width: calc(270 * var(--xu));
+    font-size: calc(28 * var(--xu));
+    letter-spacing: calc(7 * var(--xu));
   }
 
-  /* the vertical text becomes a normal centred caption; only the decorative line is dropped */
-  .fstyle3-wrap { margin-top: -20px; }
+  .frame1 { top: calc(50 * var(--xu)); left: calc(70 * var(--xu)); }
+  .fstyle1 {
+    top: calc(300 * var(--xu));
+    left: calc(200 * var(--xu));
+    font-size: calc(20.8 * var(--xu));
+    letter-spacing: calc(5 * var(--xu));
+    text-shadow:
+      0 0 calc(1 * var(--xu)) #0a1304,
+      0 0 calc(1 * var(--xu)) #c5f79d,
+      0 0 calc(1 * var(--xu)) #c5f79d,
+      0 0 calc(10 * var(--xu)) #d8f6bf,
+      0 0 calc(1 * var(--xu)) #d8f6bf,
+      0 0 calc(1 * var(--xu)) #0a1304,
+      0 0 calc(1 * var(--xu)) #d8f6bf;
+  }
+
+  .frame2 { bottom: calc(90 * var(--xu)); left: calc(240 * var(--xu)); width: 150%; }
+  .fstyle2 {
+    left: calc(205 * var(--xu));
+    top: calc(-10 * var(--xu));
+    font-size: calc(24 * var(--xu));
+    letter-spacing: calc(4 * var(--xu));
+    text-shadow:
+      0 0 calc(1 * var(--xu)) #0a1304,
+      0 0 calc(1 * var(--xu)) #c5f79d,
+      0 0 calc(1 * var(--xu)) #c5f79d,
+      0 0 calc(10 * var(--xu)) #d8f6bf,
+      0 0 calc(1 * var(--xu)) #d8f6bf,
+      0 0 calc(1 * var(--xu)) #0a1304,
+      0 0 calc(1 * var(--xu)) #d8f6bf;
+  }
+
   .fstyle3 {
-    position: static;
-    transform: none;
-    left: auto; top: auto;
-    width: auto;
-    white-space: normal;
-    text-align: center;
-    font-size: clamp(0.8rem, 3.4vw, 1rem);
-    letter-spacing: 2px;
-    line-height: 1.8;
-    margin: 0;
+    font-size: calc(24 * var(--xu));
+    left: calc(-400 * var(--xu));
+    top: calc(120 * var(--xu));
+    letter-spacing: calc(7 * var(--xu));
+    text-shadow:
+      0 0 calc(1 * var(--xu)) #0a1304,
+      0 0 calc(1 * var(--xu)) #92ff39,
+      0 0 calc(1 * var(--xu)) #92ff39,
+      0 0 calc(10 * var(--xu)) #92ff39,
+      0 0 calc(1 * var(--xu)) #c5f79d,
+      0 0 calc(1 * var(--xu)) #0a1304,
+      0 0 calc(1 * var(--xu)) #c5f79d;
   }
-  .v-line { display: none; }
+
+  .v-line {
+    top: calc(260 * var(--xu));
+    left: calc(140 * var(--xu));
+    width: max(1px, calc(3 * var(--xu)));
+    height: calc(600 * var(--xu));
+  }
 
   /* ---------- closing call to action ---------- */
-  .section4 { padding: 64px 20px; }
-  .fstyle { font-size: clamp(1.5rem, 7vw, 2rem); }
-  .pstyle { font-size: 1.15rem; bottom: 0; margin: 8px 0 24px; }
+  .section4 { padding: 40px 20px 48px; min-height: 0; }
+  .fstyle { font-size: clamp(1.3rem, 6vw, 1.6rem); }
+  .fstyle h2 { font-size: inherit; margin: 0; }
+  .pstyle { font-size: 0.95rem; bottom: 0; margin: 8px 0 18px; }
 
-  /* ---------- footer ---------- */
-  footer { padding: 32px 24px; gap: 28px; }
-  footer .footer-col { flex: 1 1 140px; }             /* two columns per row */
-  footer .footer-col:first-child { flex: 0 0 100%; }  /* logo gets its own row */
-  footer .footer-bottom { top: 0; }
+  /* ---------- footer (no navigation icons) ---------- */
+  /* same 3-column layout as the laptop view, just smaller */
+  footer { padding: 20px 14px 12px; gap: 14px 10px; justify-content: flex-start; }
+  footer .footer-col { flex: 1 1 0; min-width: 0; }
+  footer .footer-col:has(.brand) { flex: 0 0 100%; text-align: center; }  /* brand (if present) gets its own row */
+  footer .footer-col h4 { font-size: 0.8rem; margin: 0 0 6px; }
+  footer .footer-col a { font-size: 0.7rem; line-height: 1.3; margin-bottom: 5px; overflow-wrap: anywhere; }
+  footer .footer-col h4 img, footer .footer-col h4 svg, footer .footer-col h4 i,
+  footer .footer-col a:not(.brand) img,
+  footer .footer-col a:not(.brand) svg,
+  footer .footer-col a:not(.brand) i,
+  footer .footer-col a:not(.brand) [class*="icon"],
+  footer .footer-col a:not(.brand) [class*="arrow"] { display: none !important; }
+  footer .footer-col h4::before, footer .footer-col h4::after,
+  footer .footer-col a::before, footer .footer-col a::after { content: none !important; display: none !important; }
+  footer .footer-col a { background: none !important; padding-left: 0 !important; text-indent: 0 !important; }
+  footer .brand { margin-top: 0; }
+  footer .brand-logo { display: none; }          /* the logo/icon above the footer columns */
+  footer .brand-name, footer .brand-tagline { transform: none; text-align: center; }
+
+  /* a hover-zoom sticks after a tap on phones; keep the button's resting position */
+  .hero .btn-primary:hover, .section4 .btn-primary:hover { transform: translateY(20%); }
+  footer .footer-bottom { top: 0; margin-top: 4px; padding-top: 8px; font-size: 0.68rem; letter-spacing: 0.3px; }
 }
 
 /* small phones */
 @media (max-width: 400px) {
-  .navbar { padding: 12px 16px; }
-  .hero { padding: 16px 16px 48px; }
-  .section1, .section2 { padding-left: 16px; padding-right: 16px; }
+  .navbar { padding: 10px 16px; }
+  .hero { padding: 12px 16px 36px; }
+  .section2:not(.section-experience) { padding-left: 16px; padding-right: 16px; }
   .section4 { padding-left: 16px; padding-right: 16px; }
-  footer { padding: 28px 16px; }
+  footer { padding: 18px 12px 10px; gap: 12px 8px; }
 }
 
 /* people who turn animations off at the system level */
 @media (prefers-reduced-motion: reduce) {
   .hero { animation: none; }
-  .loc, .loc1, .loc2, .loc3, .trust-card, .navbar .nav-actions { transition: none; }
+  .trust-card, .navbar .nav-actions { transition: none; }
 }

@@ -24,7 +24,10 @@ const joinParts = (parts, sep) => parts.filter(Boolean).join(sep);
 const hasImage = (url) => Boolean(url) && /^(https?:|\/|data:)/.test(String(url));
 
 // profiles.profile_views is added by profile_views.sql; fall back if it isn't there yet.
+// profiles.about holds the bio the person wrote on their own profile page.
 const PROFILE_SELECTS = [
+  'id, full_name, email, role, avatar_url, created_at, about, profile_views',
+  'id, full_name, email, role, avatar_url, created_at, about',
   'id, full_name, email, role, avatar_url, created_at, profile_views',
   'id, full_name, email, role, avatar_url, created_at',
 ];
@@ -93,7 +96,6 @@ export default function CuratorProfile() {
   const [curator, setCurator] = useState(null);
   const [application, setApplication] = useState(null); // latest approved curator_applications row
   const [published, setPublished] = useState([]);
-  const [verifiedRows, setVerifiedRows] = useState([]);
   const [state, setState] = useState('loading'); // loading | ready | missing | error
   const [showAll, setShowAll] = useState(false);
   const [tab, setTab] = useState('intro'); // intro | about
@@ -105,7 +107,7 @@ export default function CuratorProfile() {
     setTab('intro');
 
     (async () => {
-      const [prof, made, checked, app] = await Promise.all([
+      const [prof, made, app] = await Promise.all([
         fetchProfile(id),
         supabase
           .from('plants')
@@ -113,11 +115,6 @@ export default function CuratorProfile() {
           .eq('created_by', id)
           .eq('status', 'published')
           .order('created_at', { ascending: false }),
-        supabase
-          .from('plants')
-          .select('id, scientific_name, verified_at')
-          .eq('verified_by', id)
-          .order('verified_at', { ascending: false }),
         supabase
           .from('curator_applications')
           .select('affiliation, status, reviewed_at')
@@ -132,14 +129,13 @@ export default function CuratorProfile() {
       // Non-critical: if RLS hides the application, the page still renders.
       if (app.error) console.error(app.error);
 
-      const failure = prof.error || made.error || checked.error;
+      const failure = prof.error || made.error;
       if (failure) { console.error(failure); setState('error'); return; }
       if (!prof.data) { setState('missing'); return; }
 
       setCurator(prof.data);
       setApplication(app.data ?? null);
       setPublished(made.data ?? []);
-      setVerifiedRows(checked.data ?? []);
       setState('ready');
 
       // Count this visit. The database function does the +1 atomically, and the
@@ -164,27 +160,12 @@ export default function CuratorProfile() {
     return { families: families.size, since };
   }, [published]);
 
-  // Recent activity is built from the plants themselves (no extra table needed).
-  const activity = useMemo(() => {
-    const events = [];
-    published.forEach((p) => {
-      events.push({ at: p.created_at, text: `Published ${p.scientific_name}` });
-      const edited = new Date(p.updated_at) - new Date(p.created_at) > 24 * 60 * 60 * 1000;
-      if (edited) events.push({ at: p.updated_at, text: `Updated ${p.scientific_name}` });
-    });
-    verifiedRows.forEach((p) => {
-      if (p.verified_at) events.push({ at: p.verified_at, text: `Verified ${p.scientific_name}` });
-    });
-    return events.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 3);
-  }, [published, verifiedRows]);
-
   if (state === 'loading') {
     return (
       <div className="curator" role="status" aria-live="polite">
         <span className="cp-sr">Loading profile…</span>
         <div className="cp-sk cp-sk-hero" aria-hidden="true" />
         <div className="cp-bottom-row" aria-hidden="true">
-          <div className="cp-sk cp-sk-block" />
           <div className="cp-sk cp-sk-block" />
         </div>
       </div>
@@ -213,6 +194,8 @@ export default function CuratorProfile() {
     ' | ',
   );
   const isVerifiedCurator = curator.role === 'curator' || Boolean(application);
+  // the bio the curator wrote themselves; the generated summary below is only a fallback
+  const aboutSaved = typeof curator.about === 'string' ? curator.about.trim() : '';
   const roleLabel = curator.role ? curator.role.charAt(0).toUpperCase() + curator.role.slice(1) : 'None';
   const about = joinParts(
     [
@@ -227,9 +210,6 @@ export default function CuratorProfile() {
 
   return (
     <div className="curator">
-      <button type="button" className="circle-btn cp-back" aria-label="Go back" onClick={() => navigate(-1)}>
-        <ArrowLeft size={22} />
-      </button>
 
       {/* ---------- header, stats and details ---------- */}
       <section className="cp-card cp-hero" aria-label={`${name}'s profile`}>
@@ -295,7 +275,7 @@ export default function CuratorProfile() {
             {tab === 'intro' ? (
               <>
                 <h3 className="cp-panel-title">Bio</h3>
-                <p>{about}</p>
+                <p className="cp-about">{aboutSaved || about}</p>
               </>
             ) : (
               <ul className="cp-facts">
@@ -323,7 +303,7 @@ export default function CuratorProfile() {
         </div>
       </section>
 
-      {/* ---------- records / recent activity ---------- */}
+      {/* ---------- records ---------- */}
       <div className="cp-bottom-row">
         <section className="cp-card cp-records" aria-labelledby="cp-records-title">
           <div className="cp-records-head">
@@ -361,22 +341,6 @@ export default function CuratorProfile() {
             <button type="button" className="cp-link cp-see-all" onClick={() => setShowAll((v) => !v)}>
               {showAll ? 'Show fewer records' : 'See all records'}
             </button>
-          )}
-        </section>
-
-        <section className="cp-card cp-activity" aria-labelledby="cp-activity-title">
-          <h2 className="cp-card-title" id="cp-activity-title">Recent Activity</h2>
-          {activity.length === 0 ? (
-            <p className="empty-text cp-empty">No activity yet.</p>
-          ) : (
-            <ul className="cp-timeline">
-              {activity.map((a) => (
-                <li key={`${a.at}-${a.text}`}>
-                  <span>{a.text}</span>
-                  <time dateTime={a.at}>{fmtDate(a.at)}</time>
-                </li>
-              ))}
-            </ul>
           )}
         </section>
       </div>

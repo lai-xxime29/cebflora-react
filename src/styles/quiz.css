@@ -39,10 +39,10 @@
 .quiz-hero h1 {
   margin: 0 0 8px;
   font-family: var(--font-serif, Georgia, serif);
-  font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+  font-size: clamp(1.8rem, 3.2vw, 2.5rem);
   color: white;
 }
-.quiz-hero p { margin: 0 0 14px; max-width: 60ch; color: var(--q-muted); font-size: 1.05rem; }
+.quiz-hero p { margin: 0 0 14px; max-width: 60ch; color: var(--q-muted); font-size: 1rem; }
 .hero-chip {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 6px 14px; border-radius: 999px;
@@ -121,9 +121,9 @@
 .mode-points span { display: inline-flex; align-items: center; gap: 5px; }
 
 .quiz-start-bar {
-  position: sticky; bottom: 12px; z-index: 5;
+  position: sticky; bottom: -10px; z-index: 5;
   display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px;
-  margin-top: 8px; padding: 16px 20px;
+  margin-top: 0px; padding: 10px 20px;
   background: rgba(2, 10, 4, 0.92); backdrop-filter: blur(8px);
   border: 2px solid var(--q-line); border-radius: 20px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -132,10 +132,10 @@
 .start-summary { margin: 0; color: var(--q-muted); font-weight: 700; }
 .quiz-start {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  margin-left: auto; padding: 14px 32px;
+  margin-left: auto; padding: 10px 32px;
   border: none; border-radius: 999px;
   background: linear-gradient(135deg, var(--q-yellow), #ffb300); color: #2a1d00;
-  font-size: 1.1rem; font-weight: 800; cursor: pointer;
+  font-size: 1.1rem; font-weight: 700; cursor: pointer;
   animation: quizGlow 2.4s ease-in-out infinite;
   transition: transform 0.15s ease, filter 0.2s ease;
 }
@@ -375,8 +375,12 @@
   .answers { grid-template-columns: 1fr; }
   .stat-grid { grid-template-columns: 1fr; }
   .quiz-card { padding: 20px 16px; }
-  .quiz-start-bar { padding: 14px; }
+  .quiz-start-bar { 
+    position:relative;
+    padding: 10px; 
+    bottom: 10px; }
   .quiz-start { width: 100%; margin-left: 0; }
+  .quiz-hero p{ font-size: 0.82rem; }
   .quiz-topbar { gap: 12px; }
   .hud { margin-left: auto; }
   .next-row { flex-wrap: wrap; }

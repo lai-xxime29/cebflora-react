@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
@@ -15,6 +15,14 @@ const ACTIVITY_TEXT = {
   published: (n) => `Published ${n}`,
 };
 
+// Options of the status filter above the table (the value is the plants.status it matches)
+const FILTERS = [
+  { value: 'all',       label: 'All statuses' },
+  { value: 'published', label: 'Published' },
+  { value: 'draft',     label: 'Draft' },
+  { value: 'pending',   label: 'Awaiting verification' },
+];
+
 export default function ManagePlants() {
   const { profile } = useAuth();
   const navigate = useNavigate();
@@ -25,6 +33,8 @@ export default function ManagePlants() {
   const [error, setError] = useState('');
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [sortBy, setSortBy] = useState('newest'); // newest | oldest | az | za
+  const [statusFilter, setStatusFilter] = useState('all'); // all | published | draft | pending
 
   useEffect(() => {
     let cancelled = false;
@@ -41,7 +51,29 @@ export default function ManagePlants() {
     return () => { cancelled = true; };
   }, [profile.id]);
 
+  // the table can be re-ordered; "My activity" below keeps using the newest-first list
+  const sortedPlants = useMemo(() => {
+    const list = [...plants];
+    const name = (p) => String(displayName(p) ?? '');
+    const time = (p) => Date.parse(p.updated_at) || 0;
+    const byName = (a, b) => name(a).localeCompare(name(b), undefined, { sensitivity: 'base' });
+    if (sortBy === 'oldest') list.sort((a, b) => time(a) - time(b));
+    else if (sortBy === 'az') list.sort(byName);
+    else if (sortBy === 'za') list.sort((a, b) => byName(b, a));
+    else list.sort((a, b) => time(b) - time(a));
+    return list;
+  }, [plants, sortBy]);
+
+  // The filter is only offered while the toolbar is shown (2+ entries), so it can never hide rows unseen.
+  const activeFilter = plants.length > 1 ? statusFilter : 'all';
+  const visiblePlants = useMemo(
+    () => (activeFilter === 'all' ? sortedPlants : sortedPlants.filter((p) => p.status === activeFilter)),
+    [sortedPlants, activeFilter],
+  );
+
   const count = (s) => plants.filter((p) => p.status === s).length;
+  const countOf = (value) => (value === 'all' ? plants.length : count(value));
+  const activeFilterLabel = (FILTERS.find((f) => f.value === activeFilter) || FILTERS[0]).label;
 
   const confirmDelete = async () => {
     setDeleting(true);
@@ -72,6 +104,37 @@ export default function ManagePlants() {
       {state?.notice && <p className="notice-banner">{state.notice}</p>}
       {error && <p className="error-banner">{error}</p>}
 
+      {plants.length > 1 && (
+        <div className="mp-toolbar">
+          <p className="mp-count" aria-live="polite">
+            {activeFilter === 'all'
+              ? `${plants.length} entries`
+              : `${visiblePlants.length} of ${plants.length} entries`}
+          </p>
+          <div className="mp-controls">
+            <label className="mp-sort">
+              <span>Filter</span>
+              <select value={activeFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                {FILTERS.map((f) => (
+                  <option key={f.value} value={f.value}>{f.label} ({countOf(f.value)})</option>
+                ))}
+              </select>
+            </label>
+            <label className="mp-sort">
+              <span>Sort by</span>
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                <option value="newest">Date: newest first</option>
+                <option value="oldest">Date: oldest first</option>
+                <option value="az">Name: A to Z</option>
+                <option value="za">Name: Z to A</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {loading && <p className="mp-visually-hidden" role="status">Loading your entries…</p>}
+
       <div className="table-card">
         <table>
           <thead>
@@ -80,25 +143,37 @@ export default function ManagePlants() {
             </tr>
           </thead>
           <tbody>
-            {loading && (
-              <tr><td colSpan={6} className="table-empty">Loading…</td></tr>
-            )}
+            {loading && Array.from({ length: 5 }, (_, i) => (
+              <tr className="mp-sk-row" key={`sk-${i}`} aria-hidden="true">
+                <td><span className="mp-sk mp-sk-line w70" /></td>
+                <td><span className="mp-sk mp-sk-line w50" /></td>
+                <td><span className="mp-sk mp-sk-line w40" /></td>
+                <td><span className="mp-sk mp-sk-pill" /></td>
+                <td><span className="mp-sk mp-sk-line w50" /></td>
+                <td><span className="mp-sk mp-sk-btns" /></td>
+              </tr>
+            ))}
             {!loading && plants.length === 0 && (
               <tr><td colSpan={6} className="table-empty">
                 No entries yet. Choose “Add new record” to create your first one.
               </td></tr>
             )}
-            {plants.map((p) => (
-              <tr key={p.id}>
-                <td>
+            {!loading && plants.length > 0 && visiblePlants.length === 0 && (
+              <tr><td colSpan={6} className="table-empty">
+                No entries match “{activeFilterLabel}”. Choose “All statuses” to see everything.
+              </td></tr>
+            )}
+            {visiblePlants.map((p, idx) => (
+              <tr key={p.id} className="mp-row" style={{ '--i': Math.min(idx, 12) }}>
+                <td data-label="Specimen">
                   <Link className="specimen-link" to={`/plants/${p.id}`} state={{ from: 'manage' }}>
                     {displayName(p)}
                   </Link>
                 </td>
-                <td>{p.family}</td>
-                <td>{cap(p.ecological_zone)}</td>
-                <td><StatusBadge status={p.status} /></td>
-                <td>{timeAgo(p.updated_at)}</td>
+                <td data-label="Family">{p.family || '—'}</td>
+                <td data-label="Zone">{cap(p.ecological_zone) || '—'}</td>
+                <td data-label="Status"><StatusBadge status={p.status} /></td>
+                <td data-label="Last edited">{timeAgo(p.updated_at)}</td>
                 <td className="row-actions">
                   <button type="button" className="row-btn" onClick={() => navigate(`/manage/${p.id}/edit`)}>Edit</button>
                   <button type="button" className="row-btn danger" onClick={() => setToDelete(p)}>Delete</button>
@@ -119,9 +194,12 @@ export default function ManagePlants() {
         </div>
       </div>
       <ul className="activity-list">
-        {plants.length === 0 && <li>Your recent activity will appear here.</li>}
-        {plants.slice(0, 5).map((p) => (
-          <li key={p.id}>
+        {loading && [0, 1, 2].map((i) => (
+          <li key={`sk-${i}`} className="mp-sk-li" aria-hidden="true"><span className="mp-sk mp-sk-line w70" /></li>
+        ))}
+        {!loading && plants.length === 0 && <li>Your recent activity will appear here.</li>}
+        {plants.slice(0, 5).map((p, idx) => (
+          <li key={p.id} className={`mp-act mp-act-${p.status}`} style={{ '--i': idx }}>
             {(ACTIVITY_TEXT[p.status] ?? ACTIVITY_TEXT.draft)(displayName(p))} · {timeAgo(p.updated_at)}
           </li>
         ))}

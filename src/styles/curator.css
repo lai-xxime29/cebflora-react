@@ -69,7 +69,8 @@
   width: 28px; height: 28px; border-radius: 50%;
   box-shadow: 0 3px 8px rgba(47, 90, 20, 0.35);
 }
-.cp-badge svg { display: block; width: 100%; height: 100%; }
+.cp-badge svg,
+.cp-badge img { display: block; width: 100%; height: 100%; object-fit: contain; }  /* verified.svg is loaded as an <img> */
 .cp-subtitle { margin: 6px 0 0; font-size: 0.82rem; color: var(--cp-ink-soft); }
 
 .cp-contact-btn {
@@ -124,6 +125,8 @@
 @keyframes cpFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 .cp-panel-title { margin: 0 0 8px; font-family: var(--font-sans); font-size: 1.2rem; font-weight: 700; color: var(--cp-forest); }
 .cp-panel p { font-size: 0.92rem; line-height: 1.7; color: var(--cp-ink); }
+/* a bio keeps the line breaks the person typed */
+.cp-panel .cp-about { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .cp-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
 .cp-facts li { display: flex; align-items: center; gap: 14px; font-size: 0.95rem; overflow-wrap: anywhere; }
@@ -133,6 +136,8 @@
 
 /* ---------- records + activity ---------- */
 .cp-bottom-row { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start; }
+/* only one box in the row (e.g. Records without Recent Activity): let it use the full width */
+.cp-bottom-row > :only-child { grid-column: 1 / -1; }
 .cp-records { padding: 16px 14px 14px; }
 .cp-records-head { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; margin-bottom: 12px; }
 .cp-pill {

@@ -27,6 +27,22 @@ const joinParts = (parts, sep) => parts.filter(Boolean).join(sep);
 // Same check the Community page uses, so a bad avatar value never shows a broken image.
 const hasImage = (url) => Boolean(url) && /^(https?:|\/|data:)/.test(String(url));
 
+// profiles.about is the bio the member wrote. If that column can't be read, load the profile without it.
+async function fetchMember(id) {
+  const withAbout = await supabase
+    .from('profiles')
+    .select('id, full_name, email, role, avatar_url, created_at, about')
+    .eq('id', id)
+    .maybeSingle();
+  if (!withAbout.error) return withAbout;
+  console.warn('Profile query failed, retrying without the about column:', withAbout.error.message);
+  return supabase
+    .from('profiles')
+    .select('id, full_name, email, role, avatar_url, created_at')
+    .eq('id', id)
+    .maybeSingle();
+}
+
 // Sky, cloud and hill shown when a member has no photo.
 function DefaultAvatar() {
   return (
@@ -74,11 +90,7 @@ export default function UserProfile() {
 
     (async () => {
       const [prof, saved, app] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('id, full_name, email, role, avatar_url, created_at')
-          .eq('id', id)
-          .maybeSingle(),
+        fetchMember(id),
         supabase
           .from('bookmarks')
           .select(`created_at, plants!inner(${CARD_FIELDS}, status)`)
@@ -153,6 +165,8 @@ export default function UserProfile() {
   const affiliation = application?.affiliation;
   const count = bookmarks.length;
   const subtitle = `Member since ${monthYear(member.created_at)}`;
+  // the bio the member wrote themselves; the generated summary below is only a fallback
+  const aboutSaved = typeof member.about === 'string' ? member.about.trim() : '';
   const roleLabel = member.role ? member.role.charAt(0).toUpperCase() + member.role.slice(1) : 'None';
   const about = joinParts(
     [
@@ -164,9 +178,7 @@ export default function UserProfile() {
 
   return (
     <div className="curator up">
-      <button type="button" className="circle-btn cp-back" aria-label="Go back" onClick={() => navigate(-1)}>
-        <ArrowLeft size={22} />
-      </button>
+      
 
       {/* ---------- header and details ---------- */}
       <section className="cp-card cp-hero" aria-label={`${name}'s profile`}>
@@ -222,7 +234,7 @@ export default function UserProfile() {
             {tab === 'intro' ? (
               <>
                 <h3 className="cp-panel-title">Bio</h3>
-                <p>{about}</p>
+                <p className="cp-about">{aboutSaved || about}</p>
               </>
             ) : (
               <ul className="cp-facts">

@@ -4,6 +4,8 @@ import { supabase } from './supabaseClient';
 const LIMIT = 20;
 const COLUMNS = 'id, title, message, is_read, created_at';
 
+const byNewest = (a, b) => new Date(b.created_at) - new Date(a.created_at);
+
 export function timeAgo(iso) {
   const t = new Date(iso).getTime();
   if (Number.isNaN(t)) return '';
@@ -127,5 +129,55 @@ export function useNotifications(userId) {
     }
   }, [items, userId]);
 
-  return { items, loading, error, unreadCount, markRead, markAllRead };
+  // Deletes one notification. It disappears at once; if the database refuses (or deletes nothing,
+  // e.g. no delete permission), it is put back and an error is shown.
+  const deleteNotification = useCallback(
+    async (id) => {
+      const target = items.find((i) => i.id === id);
+      if (!target || !userId) return;
+      setItems((prev) => prev.filter((i) => i.id !== id));
+      const { data, error: deleteError } = await supabase
+        .from('notifications')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select('id');
+      if (deleteError || !data || data.length === 0) {
+        setItems((prev) => (prev.some((i) => i.id === id) ? prev : [...prev, target].sort(byNewest)));
+        setError(
+          deleteError
+            ? `That notification couldn't be deleted: ${deleteError.message}`
+            : "That notification couldn't be deleted. You may not have permission to delete notifications."
+        );
+      }
+    },
+    [items, userId]
+  );
+
+  // Deletes every notification currently in the list (same rollback rules as above).
+  const deleteAll = useCallback(async () => {
+    if (!userId) return;
+    const removed = items;
+    const ids = removed.map((i) => i.id);
+    if (ids.length === 0) return;
+    setItems((prev) => prev.filter((i) => !ids.includes(i.id)));
+    const { data, error: deleteError } = await supabase
+      .from('notifications')
+      .delete()
+      .in('id', ids)
+      .eq('user_id', userId)
+      .select('id');
+    const deletedIds = new Set(deleteError ? [] : (data || []).map((r) => r.id));
+    const failed = removed.filter((i) => !deletedIds.has(i.id));
+    if (failed.length > 0) {
+      setItems((prev) => [...prev, ...failed.filter((f) => !prev.some((p) => p.id === f.id))].sort(byNewest));
+      setError(
+        deleteError
+          ? `Notifications couldn't be deleted: ${deleteError.message}`
+          : "Some notifications couldn't be deleted. You may not have permission to delete notifications."
+      );
+    }
+  }, [items, userId]);
+
+  return { items, loading, error, unreadCount, markRead, markAllRead, deleteNotification, deleteAll };
 }

@@ -573,7 +573,7 @@ export default function Quiz() {
     <div className="quiz">
       <header className="quiz-hero">
         <h1>Taxonomy Quiz</h1>
-        <p>Test what you know about the plants in the CebFlora catalogue. Questions are picked at random from the published records.</p>
+        <p>Test what you know about the plants in the CebFlora catalogue.</p>
         <span className="hero-chip">
           <Sparkles size={16} aria-hidden="true" />
           {loadState === 'ready'

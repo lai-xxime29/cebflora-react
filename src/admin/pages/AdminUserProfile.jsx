@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { db } from '../adminDb';
 import { CONFIG, ROLE_TABS, ST, fmtDate, same } from '../adminConfig';
-import { ActivityList, Badge, NotFound, PageState, RoleBadge, useAdminUI, useLoad } from '../ui';
+import { ActivityList, Avatar, Badge, NotFound, PageState, RoleBadge, useAdminUI, useLoad } from '../ui';
 
 // What an admin sees when opening one person: their profile, role, applications, plants and activity.
 export default function AdminUserProfile() {
@@ -41,48 +41,49 @@ function Profile({ id, users, apps, records, events, views, reload }) {
   return (
     <>
       <Link className="adm-back" to={`${CONFIG.BASE}/roles`}>Back to user roles</Link>
-      <div className="adm-card">
-        <h2>{user.name}</h2>
-        <dl className="adm-kv">
-          <dt>Email</dt><dd>{user.email || '-'}</dd>
-          <dt>Role</dt><dd><RoleBadge r={user.role} /></dd>
-          <dt>Plant records</dt>
-          <dd>{mine.length}{mine.length > 0 && <> · <Link className="adm-link" to={`${CONFIG.BASE}/records/user/${user.id}`}>View plants</Link></>}</dd>
-          {user.role === CONFIG.CURATOR_ROLE && (<><dt>Profile views</dt><dd>{views}</dd></>)}
-        </dl>
+
+      <div className="adm-card adm-profile">
+        <Avatar name={user.name} src={user.avatar} size={72} />
+        <div className="adm-profile-main">
+          <h2>{user.name}</h2>
+          <p>{user.email || 'No email on file'}</p>
+          <RoleBadge r={user.role} />
+        </div>
       </div>
 
-      <div className="adm-card">
-        <h2>Role</h2>
-        {isAdmin ? <p className="adm-muted">Admin accounts are changed directly in Supabase.</p> : (
-          <div className="adm-filters">
-            <div>
-              <label htmlFor="adm-role">Account type</label><br />
-              <select id="adm-role" value={role} onChange={e => setRole(e.target.value)}>
-                {ROLE_TABS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
+      <div className={myApps.length > 0 ? 'adm-split' : undefined}>
+        <div className="adm-card">
+          <h2>Role</h2>
+          {isAdmin ? <p className="adm-muted">Admin accounts are changed directly in Supabase.</p> : (
+            <div className="adm-filters">
+              <div>
+                <label htmlFor="adm-role">Account type</label><br />
+                <select id="adm-role" value={role} onChange={e => setRole(e.target.value)}>
+                  {ROLE_TABS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+              </div>
+              <button type="button" className="adm-btn adm-btn-gold" disabled={!changed || busy} onClick={saveRole}>{busy ? 'Saving…' : 'Save role'}</button>
             </div>
-            <button type="button" className="adm-btn adm-btn-gold" disabled={!changed || busy} onClick={saveRole}>Save role</button>
+          )}
+        </div>
+
+        {myApps.length > 0 && (
+          <div className="adm-card">
+            <h2>Curator applications</h2>
+            <ul className="adm-docs">
+              {myApps.map(a => (
+                <li key={a.id}>
+                  <span>{a.affiliation || 'No affiliation given'} · {fmtDate(a.submittedAt)}</span>
+                  <span className="adm-row-actions">
+                    <Badge s={a.status} />
+                    {a.status === ST.pending && <Link className="adm-pill" to={`${CONFIG.BASE}/applications/${a.id}`}>Review</Link>}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>
-
-      {myApps.length > 0 && (
-        <div className="adm-card">
-          <h2>Curator applications</h2>
-          <ul className="adm-docs">
-            {myApps.map(a => (
-              <li key={a.id}>
-                <span>{a.affiliation || 'No affiliation given'} · {fmtDate(a.submittedAt)}</span>
-                <span>
-                  <Badge s={a.status} />{' '}
-                  {a.status === ST.pending && <Link className="adm-link" to={`${CONFIG.BASE}/applications/${a.id}`}>Review</Link>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       <ActivityList title="Activity" events={feed} />
     </>

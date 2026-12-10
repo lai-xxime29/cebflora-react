@@ -8,6 +8,7 @@ import StatusBadge from '../components/StatusBadge';
 import { cap, displayName, isWebUrl, linksOf, monthYear, photosOf } from '../lib/plants';
 import '../styles/style.css';
 import '../styles/plants.css';
+
 function Section({ title, children }) {
   return (
     <>
@@ -22,6 +23,70 @@ function Fact({ label, value }) {
     <div className="fact">
       <span>{label}</span>
       <strong>{value || '—'}</strong>
+    </div>
+  );
+}
+
+// A heading bar plus a few shimmering lines, used by the loading screen below.
+function SkBlock({ lines = 4 }) {
+  return (
+    <div className="sk-block">
+      <div className="skeleton skeleton-label" />
+      {Array.from({ length: lines }, (_, i) => (
+        <div key={i} className={`skeleton skeleton-line${i === lines - 1 ? ' short' : ''}`} />
+      ))}
+    </div>
+  );
+}
+
+// Loading sweep: same three-column layout as the real page, so nothing jumps when the data arrives.
+function DetailSkeleton() {
+  return (
+    <div className="sk-scope" role="status" aria-busy="true" aria-label="Loading plant">
+      <div className="detail-bar">
+        <div className="skeleton skeleton-circle" />
+        <div className="skeleton skeleton-pill" />
+      </div>
+
+      <div className="detail detail-loading">
+        {/* left column */}
+        <div className="col-left">
+          <div className="sk-head">
+            <div className="skeleton skeleton-title" />
+            <div className="skeleton skeleton-line" />
+          </div>
+          <SkBlock lines={4} />
+          <SkBlock lines={3} />
+          <SkBlock lines={4} />
+        </div>
+
+        {/* center column */}
+        <div className="col-center">
+          <div className="skeleton skeleton-photo" />
+          <div className="sk-thumbs">
+            <div className="skeleton skeleton-thumb" />
+            <div className="skeleton skeleton-thumb" />
+          </div>
+          <div className="sk-pair">
+            <div className="skeleton skeleton-card-tall" />
+            <div className="skeleton skeleton-card-tall" />
+          </div>
+          <SkBlock lines={2} />
+        </div>
+
+        {/* right column */}
+        <div className="col-right">
+          <SkBlock lines={5} />
+          <SkBlock lines={4} />
+          <SkBlock lines={4} />
+          <div className="sk-block">
+            <div className="skeleton skeleton-label" />
+            <div className="sk-tax">
+              {Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton skeleton-line" />)}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -42,7 +107,7 @@ export default function PlantDetail() {
     setViewing(null);
 
     supabase.from('plants')
-      .select('*, plant_media(*), verifier:profiles!plants_verified_by_fkey(full_name)')
+      .select('*, plant_media(*)')
       .eq('id', id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -76,7 +141,7 @@ export default function PlantDetail() {
     };
   }, [viewing]);
 
-  if (state === 'loading') return <p className="muted-note">Loading…</p>;
+  if (state === 'loading') return <DetailSkeleton />;
 
   if (state !== 'ready') {
     return (
@@ -107,9 +172,6 @@ export default function PlantDetail() {
   return (
     <>
       <div className="detail-bar">
-        <button type="button" className="circle-btn" aria-label="Go back" onClick={() => navigate(-1)}>
-          <ArrowLeft size={22} />
-        </button>
 
         <div className="detail-bar-right">
           {plant.status !== 'published' && <StatusBadge status={plant.status} />}
@@ -167,7 +229,7 @@ export default function PlantDetail() {
               ))}
             </div>
           )}
-          {photos.length > 0 && <p className="caption">Herbarium reference photos</p>}
+          {photos.length > 0 && <p className="caption">Reference photos</p>}
 
           <div className="info-pair">
             <div className="info-card"><span>Ecological zone</span><strong>{cap(plant.ecological_zone)}</strong></div>
@@ -190,9 +252,8 @@ export default function PlantDetail() {
             </>
           )}
 
-          <div className="meta-row">
+          <div className="meta-row two">
             <Fact label="Collected" value={monthYear(plant.collected_on)} />
-            <Fact label="Verified by" value={plant.verifier?.full_name} />
             <Fact label="Source" value={plant.source} />
           </div>
         </div>

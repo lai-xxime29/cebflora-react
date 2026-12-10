@@ -4,31 +4,11 @@ import { ArrowRight, Building2, Crown, Eye, Search, Shuffle, UserCheck, Users } 
 import { supabase } from '../lib/supabaseClient';
 import useCountUp from '../lib/useCountUp';
 import '../styles/community.css';
-import citLogo from '../assets/images/sealnew-copy.svg';
 
 const PODIUM_SIZE = 3; // the top 3 always get a podium card
 
-// Placeholder shown in the Institutions tab until real institution accounts exist.
-// It opens the demo institution page. Delete this block when you go live.
-const DEMO_INSTITUTIONS = [
-  {
-    id: 'demo',
-    isDemo: true,
-    institution_name: 'Cebu Institute of Technology – University',
-    institution_location: 'Cebu City, Philippines',
-    institution_description:
-      'A private, non-sectarian university in Cebu City, known for engineering, architecture and computer studies.',
-    avatar_url: citLogo,
-    created_at: '2025-06-01T00:00:00Z',
-    plants: 0,
-    views: 0,
-    verified: 0,
-  },
-];
-
-// Demo opens the existing /institution-profile route (placeholder data);
-// real institutions open /institutions/:id.
-const institutionPath = (inst) => (inst.isDemo ? '/institution-profile' : `/institutions/${inst.id}`);
+// Institutions have their own public page.
+const institutionPath = (inst) => `/institutions/${inst.id}`;
 const PAGE_SIZE = 9;
 
 // Views live on the plants table. Different schemas name the column differently,
@@ -69,11 +49,9 @@ function shuffled(items, seed) {
 const yearOf = (iso) => (iso ? new Date(iso).getFullYear() : '—');
 const dot = (...parts) => parts.filter(Boolean).join(' • ');
 
-// profiles.profile_views is added by profile_views.sql. If it (or the institution
-// columns) don't exist yet, fall back to fewer columns so the page still loads.
+// profiles.profile_views is added by profile_views.sql. If it doesn't exist yet,
+// fall back to fewer columns so the page still loads.
 const PROFILE_SELECTS = [
-  'id, full_name, role, avatar_url, created_at, institution_name, institution_location, profile_views',
-  'id, full_name, role, avatar_url, created_at, institution_name, institution_location',
   'id, full_name, role, avatar_url, created_at, profile_views',
   'id, full_name, role, avatar_url, created_at',
 ];
@@ -154,7 +132,7 @@ function PlatformCard({ to, avatar, logo = false, name, role, desc, chips, verif
           )}
         </div>
         <p className="cm-pc-role">{role}</p>
-        <p className="cm-pc-desc">{desc}</p>
+        {desc && <p className="cm-pc-desc">{desc}</p>}
         <div className="cm-pc-foot">
           <ul className="cm-chips">
             {chips.map((c) => (
@@ -180,7 +158,7 @@ function PlatformCard({ to, avatar, logo = false, name, role, desc, chips, verif
 const curatorSubtitle = (p) => dot(`Curator since ${yearOf(p.created_at)}`, p.affiliation);
 
 export default function Community() {
-  const [data, setData] = useState({ profiles: [], plants: [], apps: [] });
+  const [data, setData] = useState({ profiles: [], plants: [], apps: [], institutions: [] });
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [errorMsg, setErrorMsg] = useState('');
   const [tab, setTab] = useState('curators'); // curators | institutions | members
@@ -193,7 +171,7 @@ export default function Community() {
 
     // `silent` refreshes keep the page on screen and never switch it to the error state.
     const load = async (silent) => {
-      const [prof, plants, apps] = await Promise.all([
+      const [prof, plants, apps, inst] = await Promise.all([
         fetchProfiles(),
         supabase.from('plants').select('*').eq('status', 'published'),
         supabase
@@ -201,11 +179,17 @@ export default function Community() {
           .select('user_id, affiliation, reviewed_at')
           .eq('status', 'approved')
           .order('reviewed_at', { ascending: false }),
+        supabase
+          .from('institutions')
+          .select('id, name, location, description, logo_url, created_at')
+          .order('name', { ascending: true }),
       ]);
       if (cancelled) return;
 
       // Applications are optional: if RLS hides them the page still works.
       if (apps.error) console.error(apps.error);
+      // Institutions are optional too: if they can't be read, the other tabs still work.
+      if (inst.error) console.error('Institutions query failed:', inst.error);
       const failure = prof.error || plants.error;
       if (failure) {
         console.error('Community query failed:', failure);
@@ -215,7 +199,12 @@ export default function Community() {
         }
         return;
       }
-      setData({ profiles: prof.data ?? [], plants: plants.data ?? [], apps: apps.data ?? [] });
+      setData({
+        profiles: prof.data ?? [],
+        plants: plants.data ?? [],
+        apps: apps.data ?? [],
+        institutions: inst.data ?? [],
+      });
       setStatus('ready');
     };
 
@@ -252,6 +241,19 @@ export default function Community() {
     return map;
   }, [data.plants]);
 
+  // published plants (and how many of them are verified) per institution
+  const perInstitution = useMemo(() => {
+    const map = new Map();
+    data.plants.forEach((p) => {
+      if (!p.institution_id) return;
+      const row = map.get(p.institution_id) || { plants: 0, verified: 0 };
+      row.plants += 1;
+      if (p.verified_by) row.verified += 1;
+      map.set(p.institution_id, row);
+    });
+    return map;
+  }, [data.plants]);
+
   // latest approved affiliation per user (rows arrive newest first)
   const affiliationOf = useMemo(() => {
     const map = new Map();
@@ -276,16 +278,14 @@ export default function Community() {
           plants: mine.plants,
           // a curator's views = views on their records + visits to their profile page
           views: mine.views + (Number(p.profile_views) || 0),
-          isInstitution: Boolean(p.institution_name && p.institution_name.trim()),
           isCurator: p.role === 'curator' || p.role === 'admin' || approvedIds.has(p.id),
         };
       }),
     [data.profiles, perUser, affiliationOf, approvedIds],
   );
 
-  // institution accounts have their own tab; people lists exclude them
-  const curators = useMemo(() => people.filter((p) => p.isCurator && !p.isInstitution), [people]);
-  const members = useMemo(() => people.filter((p) => !p.isCurator && !p.isInstitution), [people]);
+  const curators = useMemo(() => people.filter((p) => p.isCurator), [people]);
+  const members = useMemo(() => people.filter((p) => !p.isCurator), [people]);
 
   // Curators are ranked by views. The top 3 always appear on the podium, even with 0 views;
   // every other curator is listed in the directory below.
@@ -298,16 +298,21 @@ export default function Community() {
   );
   const topIds = useMemo(() => new Set(leaderboard.map((p) => p.id)), [leaderboard]);
 
-  const institutions = useMemo(() => {
-    const real = people.filter((p) => p.isInstitution);
-    return real.length > 0 ? real : DEMO_INSTITUTIONS;
-  }, [people]);
+  // institutions come from their own table
+  const institutions = useMemo(
+    () =>
+      data.institutions.map((inst) => {
+        const mine = perInstitution.get(inst.id) || { plants: 0, verified: 0 };
+        return { ...inst, plants: mine.plants, verified: mine.verified };
+      }),
+    [data.institutions, perInstitution],
+  );
 
   const directory = useMemo(() => {
     const q = keyOf(search);
     if (tab === 'institutions') {
       return shuffled(institutions, seed).filter(
-        (i) => !q || keyOf(i.institution_name).includes(q) || keyOf(i.institution_location).includes(q),
+        (i) => !q || keyOf(i.name).includes(q) || keyOf(i.location).includes(q),
       );
     }
     const pool = tab === 'members' ? members : curators.filter((p) => !topIds.has(p.id));
@@ -423,11 +428,10 @@ export default function Community() {
                 {tab === 'institutions' ? (
                   <PlatformCard
                     to={institutionPath(item)}
-                    avatar={{ name: item.institution_name, avatar_url: item.avatar_url }}
+                    avatar={{ name: item.name, avatar_url: item.logo_url }}
                     logo
-                    name={item.institution_name}
-                    role={dot('Institution', item.institution_location)}
-                    desc={item.institution_description || 'Contributes published plant records to Cebflora.'}
+                    name={item.name}
+                    role={dot('Institution', item.location)}
                     chips={[
                       `${fmt(item.plants)} ${item.plants === 1 ? 'specimen' : 'specimens'} published`,
                       ...(item.verified > 0 ? [`${fmt(item.verified)} specimens verified`] : []),
@@ -441,7 +445,6 @@ export default function Community() {
                     verified={false}
                     name={item.name}
                     role="Community member"
-                    desc="Explores and saves plant records on Cebflora."
                     chips={[`Since ${yearOf(item.created_at)}`]}
                   />
                 ) : (
@@ -450,11 +453,6 @@ export default function Community() {
                     avatar={item}
                     name={item.name}
                     role={item.affiliation || 'Independent curator'}
-                    desc={
-                      item.plants > 0
-                        ? `Published ${item.plants} ${item.plants === 1 ? 'record' : 'records'} across ${item.families} plant ${item.families === 1 ? 'family' : 'families'}.`
-                        : 'Contributes to Cebflora as a curator. No records published yet.'
-                    }
                     chips={[
                       `${fmt(item.plants)} ${item.plants === 1 ? 'specimen' : 'specimens'} published`,
                       ...(item.verified > 0 ? [`${fmt(item.verified)} specimens verified`] : []),

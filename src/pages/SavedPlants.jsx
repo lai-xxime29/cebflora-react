@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
+import { Bookmark } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import useBookmarks from '../lib/useBookmarks';
-import { cap, displayName, photosOf } from '../lib/plants';
+import useBookmarkedPlants from '../lib/useBookmarkedPlants';
+import useFlipGrid from '../lib/useFlipGrid';
+import PlantCard from '../components/PlantCard';
+import PlantCardPending from '../components/PlantCardPending';
 import '../styles/bookmarks.css';
 
 export default function SavedPlants() {
@@ -12,108 +15,69 @@ export default function SavedPlants() {
   const location = useLocation();
   // Came from the profile page? Go back there. Otherwise (sidebar etc.) go home.
   const backTo = location.state?.from === 'profile' ? '/profile' : '/dashboard';
-  const { toggle } = useBookmarks();
+  const { ids, toggle } = useBookmarks();
 
-  const [plants, setPlants] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // Follows the live bookmark ids: add a bookmark anywhere and it shows up here at once
+  // (with a loading card for a moment if its details are still arriving).
+  const { items, count, ready, error, retry } = useBookmarkedPlants({ userId: profile.id, ids });
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-
-    supabase
-      .from('bookmarks')
-      .select('created_at, plants(id, scientific_name, local_name, family, ecological_zone, status, plant_media(*))')
-      .eq('user_id', profile.id)
-      .order('created_at', { ascending: false })
-      .then(({ data, error: loadError }) => {
-        if (cancelled) return;
-        if (loadError) {
-          console.error(loadError);
-          setError(loadError.message);
-        } else {
-          // Published plants only, so the count matches the number on the profile page
-          setPlants((data ?? []).map((r) => r.plants).filter((p) => p && p.status === 'published'));
-        }
-        setLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [profile.id]);
-
-  const removeBookmark = async (id) => {
-    await toggle(id); // removes the bookmark in the database
-    setPlants((list) => list.filter((p) => p.id !== id));
-  };
+  // cards glide into place when one is added or removed
+  const gridRef = useRef(null);
+  useFlipGrid(gridRef, items.map((i) => `${i.id}${i.leaving ? '!' : ''}`).join(','));
 
   return (
     <div className="bm-page">
-      <div className="bm-top">
-        <button
-          type="button"
-          className="bm-back"
-          aria-label={backTo === '/profile' ? 'Back to profile' : 'Back to home'}
-          title={backTo === '/profile' ? 'Back to profile' : 'Back to home'}
-          onClick={() => navigate(backTo)}
-        >
-          <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="20" cy="20" r="16" />
-            <path d="M28 20H12" />
-            <path d="M19 12l-8 8 8 8" />
-          </svg>
-        </button>
-        <h1 className="bm-heading">My Bookmarked Plants</h1>
-      </div>
 
-      {error && <p className="ps-notice error" role="alert" style={{ marginTop: 16 }}>{error}</p>}
+      {error && (
+        <p className="bm-error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="bm-retry" onClick={retry}>Try again</button>
+        </p>
+      )}
 
-      {loading ? (
-        <p className="bm-count" role="status">Loading…</p>
+      {!ready ? (
+        <>
+          <p className="bm-count bm-count-loading" role="status">Loading your bookmarks…</p>
+          <div className="plant-grid" aria-busy="true">
+            {Array.from({ length: 4 }, (_, i) => <PlantCardPending key={i} />)}
+          </div>
+        </>
       ) : (
         <>
-          <p className="bm-count">
-            {plants.length} {plants.length === 1 ? 'specimen' : 'specimens'} bookmarked
+          <p className="bm-count" aria-live="polite">
+            <Bookmark size={16} strokeWidth={2.25} aria-hidden="true" />
+            <span>
+              <span className="bm-num" key={count}>{count}</span>{' '}
+              {count === 1 ? 'specimen' : 'specimens'} bookmarked
+            </span>
           </p>
 
-          {plants.length === 0 ? (
+          {items.length === 0 && !error ? (
             <div className="bm-empty">
-              <p>You haven't bookmarked any plants yet.</p>
-              <Link to="/dashboard" className="bm-browse">Browse specimens</Link>
+              <span className="bm-empty-icon" aria-hidden="true"><Bookmark size={30} strokeWidth={2} /></span>
+              <div className="bm-empty-text">
+                <p>You haven't bookmarked any plants yet.</p>
+                <small>Tap the bookmark on any plant to keep it here.</small>
+                <Link to="/dashboard" className="bm-browse">Browse specimens</Link>
+              </div>
             </div>
           ) : (
-            <ul className="bm-grid">
-              {plants.map((p) => {
-                const imageUrl = photosOf(p)[0]?.url;
-                const name = displayName(p);
-                return (
-                  <li key={p.id} className="bm-card">
-                    <Link to={`/plants/${p.id}`} className="bm-link">
-                      <div className="bm-img">
-                        {imageUrl ? <img src={imageUrl} alt={name} /> : <div className="bm-img-placeholder" />}
-                      </div>
-                      <div className="bm-body">
-                        <h3>{name}</h3>
-                        <p className="bm-sci">{p.scientific_name}</p>
-                        <div className="bm-tags">
-                          {p.family && <span>{p.family}</span>}
-                          {p.ecological_zone && <span>{cap(p.ecological_zone)}</span>}
-                        </div>
-                      </div>
-                    </Link>
-                    <button
-                      type="button"
-                      className="bm-remove"
-                      aria-label={`Remove ${name} from bookmarks`}
-                      title="Remove bookmark"
-                      onClick={() => removeBookmark(p.id)}
-                    >
-                      ✕
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="plant-grid" ref={gridRef}>
+              {items.map(({ id, plant, leaving }) =>
+                plant ? (
+                  <div
+                    key={id}
+                    className={`bm-slot${leaving ? ' bm-leaving' : ''}`}
+                    data-flip={id}
+                    aria-hidden={leaving ? 'true' : undefined}
+                  >
+                    <PlantCard plant={plant} saved={ids.has(id)} onToggleSave={toggle} />
+                  </div>
+                ) : (
+                  <PlantCardPending key={id} />
+                ),
+              )}
+            </div>
           )}
         </>
       )}

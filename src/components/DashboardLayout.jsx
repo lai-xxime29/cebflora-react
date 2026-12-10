@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  House, Users, SlidersHorizontal, FileSearch, Gamepad2, Settings, Bell, Search, Sprout,
-  ChevronLeft, ChevronRight,
+  House, Users, SlidersHorizontal, FileSearch, Gamepad2, User, Bell, Search, Sprout,
+  ChevronLeft, ChevronRight, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import usePageTitle from '../lib/usePageTitle';
@@ -20,15 +20,25 @@ const NAV_ITEMS = [
   { path: '/quiz',      label: 'Taxonomy Quiz',     Icon: Gamepad2 },
   { path: '/manage',    label: 'Manage Plants',     Icon: Sprout, roles: ['curator', 'admin'] },
 ];
-const SETTINGS_ITEM = { path: '/profile', label: 'Settings', Icon: Settings };
+const ACCOUNT_ITEM = { path: '/account', label: 'Account', Icon: User }; // opened from the profile menu, not the sidebar
 
 // Same breakpoint as the @media rule in dashboard.css
 const isMobile = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 800px)').matches;
 
 // Which sidebar item should light up for the current URL
-function activePath(pathname, from) {
+// `parent` = the last page (that was not a plant page) the person came from, see DashboardLayout
+function activePath(pathname, from, parent) {
   if (pathname.startsWith('/manage')) return '/manage';
-  if (pathname.startsWith('/plants/')) return from === 'manage' ? '/manage' : '/taxonomy';
+  // curator, member and institution profiles all belong to Community
+  if (
+    pathname.startsWith('/curators/') || pathname.startsWith('/users/') ||
+    pathname.startsWith('/institutions/') || pathname === '/institution-profile'
+  ) return '/curators';
+  if (pathname.startsWith('/plants/')) {
+    if (from === 'manage') return '/manage';
+    if (from === 'search' || from === 'saved' || from === 'dashboard') return '/dashboard';
+    return parent ? activePath(parent.pathname, undefined, null) : '/taxonomy';
+  }
   if (pathname === '/saved' || pathname === '/search') return '/dashboard'; // search results keep Home lit
   return pathname;
 }
@@ -39,11 +49,77 @@ function titleFor(pathname) {
   if (pathname === '/saved') return 'Saved Plants';
   if (pathname === '/search') return 'Home';
   if (pathname.startsWith('/plants/')) return 'Plant Information';
+  if (pathname.startsWith('/curators/')) return 'Curator Profile';
+  if (pathname.startsWith('/users/')) return 'User Profile';
+  if (pathname.startsWith('/institutions/') || pathname === '/institution-profile') return 'Institution Profile';
+  if (pathname === '/apply-curator') return 'Apply for Curator Status';
   if (pathname === '/manage') return 'Manage Plants';
   if (pathname === '/manage/new') return 'Add Plant';
   if (pathname.startsWith('/manage/')) return 'Edit Plant';
-  const hit = [...NAV_ITEMS, SETTINGS_ITEM].find((i) => i.path === pathname);
+  const hit = [...NAV_ITEMS, ACCOUNT_ITEM].find((i) => i.path === pathname);
   return hit ? hit.label : 'CebFlora';
+}
+
+// Breadcrumb trail for the top bar. The last item is the page you are on;
+// earlier items are links back up the path (Browse Taxonomy > Plant Information).
+// Pages that open a plant can pass navigate(path, { state: { from, backTo } }):
+//   from   = 'manage' | 'search' | 'saved' | 'dashboard'  (defaults to Browse Taxonomy)
+//   backTo = exact URL of the parent page, e.g. '/search?q=fern'
+// `parent` = the last non-plant page the person came from. A plant opened from, say, Compare Specimens
+// shows "Compare Specimens > Plant Information" (when the opener did not pass its own `from` state).
+function trailFor(pathname, state, parent) {
+  const home = { label: 'Home', to: '/dashboard' };
+  const community = { label: 'Community', to: '/curators' };
+  if (pathname === '/search') return [home, { label: 'Search Results' }];
+  if (pathname === '/saved') return [home, { label: 'Saved Plants' }];
+  if (pathname.startsWith('/curators/')) return [community, { label: 'Curator Profile' }];
+  if (pathname.startsWith('/users/')) return [community, { label: 'User Profile' }];
+  if (pathname.startsWith('/institutions/') || pathname === '/institution-profile') {
+    return [community, { label: 'Institution Profile' }];
+  }
+  if (pathname.startsWith('/plants/')) {
+    const leaf = { label: 'Plant Information' };
+    switch (state?.from) {
+      case 'manage':    return [{ label: 'Manage Plants', to: state.backTo || '/manage' }, leaf];
+      case 'search':    return [home, { label: 'Search Results', to: state.backTo || '/search' }, leaf];
+      case 'saved':     return [home, { label: 'Saved Plants', to: '/saved' }, leaf];
+      case 'dashboard': return [home, leaf];
+      default: {
+        if (!state?.backTo && parent) {
+          const up = trailFor(parent.pathname, null, null);
+          const back = `${parent.pathname}${parent.search || ''}`;
+          return [...up.map((c, i) => (i === up.length - 1 ? { ...c, to: back } : c)), leaf];
+        }
+        return [{ label: 'Browse Taxonomy', to: state?.backTo || '/taxonomy' }, leaf];
+      }
+    }
+  }
+  if (pathname === '/apply-curator') return [{ label: ACCOUNT_ITEM.label, to: ACCOUNT_ITEM.path }, { label: 'Application' }];
+  if (pathname === '/manage/new') return [{ label: 'Manage Plants', to: '/manage' }, { label: 'Add Plant' }];
+  if (pathname.startsWith('/manage/')) return [{ label: 'Manage Plants', to: '/manage' }, { label: 'Edit Plant' }];
+  return [{ label: titleFor(pathname) }];
+}
+
+function Breadcrumbs({ trail, onNavigate }) {
+  return (
+    <nav className="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        {trail.map((crumb, i) => {
+          const last = i === trail.length - 1;
+          return (
+            <li key={`${crumb.label}-${i}`}>
+              {last || !crumb.to ? (
+                <span className="crumb-current" aria-current={last ? 'page' : undefined}>{crumb.label}</span>
+              ) : (
+                <Link to={crumb.to} onClick={onNavigate}>{crumb.label}</Link>
+              )}
+              {!last && <ChevronRight className="crumb-sep" size={14} strokeWidth={3} aria-hidden="true" />}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
 }
 
 // Detail and edit pages use the plain dark-green background from the design
@@ -68,7 +144,18 @@ function NavItem({ item, active, onClick, iconOnly = false }) {
 export default function DashboardLayout() {
   const { profile, logOut } = useAuth();
   const navigate = useNavigate();
-  const { pathname, state } = useLocation();
+  const { pathname, search, state, key } = useLocation();
+
+  // Remembers the last page that was not a plant page, so a plant page can show where you came from.
+  // Updated once per navigation (keyed by the history entry), and lost on a full page refresh.
+  const track = useRef({ key: null, cur: null, parent: null });
+  if (track.current.key !== key) {
+    const prevCur = track.current.cur;
+    if (prevCur && !prevCur.pathname.startsWith('/plants/')) track.current.parent = prevCur;
+    track.current.key = key;
+    track.current.cur = { pathname, search };
+  }
+  const parent = track.current.parent;
   const [searchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') ?? '';
 
@@ -77,6 +164,7 @@ export default function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(isMobile); // starts collapsed on phones
   const [query, setQuery] = useState(pathname === '/search' ? urlQuery : '');
   const [helpOpen, setHelpOpen] = useState(false);
+  const searchRef = useRef(null); // the search input (focused again after clearing it)
   const {
     items: notifications,
     loading: notifLoading,
@@ -84,6 +172,8 @@ export default function DashboardLayout() {
     unreadCount,
     markRead,
     markAllRead,
+    deleteNotification,
+    deleteAll,
   } = useNotifications(profile?.id);
 
   // keep the search box in step with the URL (back/forward buttons, shared links)
@@ -95,7 +185,7 @@ export default function DashboardLayout() {
   usePageTitle(`CebFlora — ${pathname === '/search' ? 'Search Results' : pageTitle}`);
 
   const navItems = NAV_ITEMS.filter((i) => !i.roles || i.roles.includes(profile?.role));
-  const current = activePath(pathname, state?.from);
+  const current = activePath(pathname, state?.from, parent);
 
   const togglePanel = (name) => {
     setPanelError('');
@@ -161,14 +251,11 @@ export default function DashboardLayout() {
         </nav>
 
         <div className="spacer"></div>
-
-        <NavItem item={SETTINGS_ITEM} iconOnly active={current === SETTINGS_ITEM.path}
-          onClick={() => goTo(SETTINGS_ITEM.path)} />
       </aside>
 
       <div className={`main-column${isPlainPage(pathname) ? ' plain' : ''}`}>
         <header className="topbar">
-          <span className="page-title">{pageTitle}</span>
+          <Breadcrumbs trail={trailFor(pathname, state, parent)} onNavigate={() => setOpenPanel(null)} />
 
           <form className="search-box" role="search" onSubmit={handleSearch}>
             {/* decorative only: the icon is not clickable, searching happens by typing and pressing Enter */}
@@ -176,6 +263,7 @@ export default function DashboardLayout() {
               <Search size={20} />
             </span>
             <input
+              ref={searchRef}
               type="text"
               placeholder="Search plant details..."
               aria-label="Search plant details"
@@ -183,11 +271,22 @@ export default function DashboardLayout() {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(e); }}
             />
+            {query && (
+              <button
+                type="button"
+                className="search-clear"
+                aria-label="Clear search"
+                title="Clear search"
+                onClick={() => { setQuery(''); searchRef.current?.focus(); }}
+              >
+                <X size={16} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+            )}
           </form>
 
           <button
             type="button"
-            className="icon-btn"
+            className={`icon-btn${unreadCount > 0 ? ' has-unread' : ''}`}
             aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             onClick={() => togglePanel('notif')}
           >
@@ -205,10 +304,21 @@ export default function DashboardLayout() {
             <div className="dropdown-panel notif-panel">
               <div className="notif-head">
                 <strong>Notifications</strong>
-                {unreadCount > 0 && (
-                  <button type="button" className="notif-markall" onClick={markAllRead}>
-                    Mark all as read
-                  </button>
+                {notifications.length > 0 && (
+                  <div className="notif-actions">
+                    {unreadCount > 0 && (
+                      <button type="button" className="notif-markall" onClick={markAllRead}>
+                        Mark all as read
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="notif-markall notif-deleteall"
+                      onClick={() => { if (window.confirm('Delete all notifications? This can’t be undone.')) deleteAll(); }}
+                    >
+                      Delete all
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -234,6 +344,15 @@ export default function DashboardLayout() {
                           <span className="notif-time">{timeAgo(n.created_at)}</span>
                         </span>
                       </button>
+                      <button
+                        type="button"
+                        className="notif-delete"
+                        aria-label={`Delete notification: ${n.title}`}
+                        title="Delete notification"
+                        onClick={() => deleteNotification(n.id)}
+                      >
+                        <X size={14} strokeWidth={2.4} aria-hidden="true" />
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -244,7 +363,10 @@ export default function DashboardLayout() {
           {openPanel === 'account' && (
             <div className="dropdown-panel">
               <div className="dropdown-email">{profile?.email}</div>
-              <div className="dropdown-item" onClick={() => goTo('/profile')}>⚙ Settings</div>
+              <div className="dropdown-item" onClick={() => goTo(ACCOUNT_ITEM.path)}>
+                <ACCOUNT_ITEM.Icon size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span>Account</span>
+              </div>
               <div
                 className="dropdown-item"
                 onClick={() => {
@@ -263,7 +385,10 @@ export default function DashboardLayout() {
         </header>
 
         <main className="content-area">
-          <Outlet />
+          {/* keyed by path so every page change replays the soft entrance */}
+          <div className="page-enter" key={pathname}>
+            <Outlet />
+          </div>
         </main>
       </div>
 

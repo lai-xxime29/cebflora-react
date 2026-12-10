@@ -7,8 +7,8 @@ import FilterSelect from '../components/FilterSelect';
 import PlantCard from '../components/PlantCard';
 import TaxonPage from './TaxonPage';
 import { BROWSE_FIELDS, RANKS, distinctOptions, samplePlants } from '../lib/taxonomy';
+import { pickDefinition } from '../lib/taxonomyDefinitions';
 import '../styles/taxonomy.css';
-import '../styles/taxonomy-ui.css';
 
 // Remembers the chosen filters for this browser tab, so coming back from a taxon page keeps them.
 const STORAGE_KEY = 'cebflora.taxonomy.filters';
@@ -30,6 +30,44 @@ function saveChosen(chosen) {
   }
 }
 
+// Shine-sweep placeholder card shown while the plants load
+function SkeletonCard() {
+  return (
+    <div className="tx-skel-card">
+      <div className="tx-sk tx-sk-photo" />
+      <div className="tx-sk tx-sk-line w90" />
+      <div className="tx-sk tx-sk-line w60" />
+      <div className="tx-sk tx-sk-line w40" />
+    </div>
+  );
+}
+
+// Shine-sweep placeholder shaped like the rank panels
+function BrowseSkeleton() {
+  return (
+    <div aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <section className="tx-rank" key={i} style={{ '--i': i }}>
+          <div className="tx-rank-side">
+            <div className="tx-sk tx-sk-dark tx-sk-label" />
+            <div className="tx-sk tx-sk-dark tx-sk-select" />
+            <div className="tx-sk tx-sk-dark tx-sk-line w60" />
+          </div>
+          <div className="tx-rank-main">
+            <div className="tx-rank-head">
+              <div className="tx-sk tx-sk-dark tx-sk-title" />
+              <div className="tx-sk tx-sk-dark tx-sk-btn" />
+            </div>
+            <div className="tx-cards">
+              {[0, 1, 2, 3].map((n) => <SkeletonCard key={n} />)}
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 const countOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function BrowseView() {
@@ -39,6 +77,7 @@ function BrowseView() {
   const [plants, setPlants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [definitions, setDefinitions] = useState([]); // rows of taxonomy_definitions
   const [chosen, setChosen] = useState(loadChosen); // { family: 'Arecaceae', ... }  (missing = "All")
 
   useEffect(() => {
@@ -55,6 +94,21 @@ function BrowseView() {
         else setPlants(data ?? []);
         setLoading(false);
       });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Definitions of each group (shown when a group is chosen): taxonomy_definitions first,
+  // then the older taxa table (same two places the taxon page reads). If this fails we just skip them.
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      supabase.from('taxonomy_definitions').select('rank, name, definition').limit(1000),
+      supabase.from('taxa').select('rank, name, description').limit(1000),
+    ]).then(([defs, taxa]) => {
+      if (cancelled) return;
+      const fromTaxa = (taxa.data ?? []).map((r) => ({ rank: r.rank, name: r.name, definition: r.description }));
+      setDefinitions([...(defs.data ?? []), ...fromTaxa]);
+    }).catch(() => { /* no definitions: the panels just show without them */ });
     return () => { cancelled = true; };
   }, []);
 
@@ -85,11 +139,12 @@ function BrowseView() {
         rank,
         value,
         total: matches.length,
+        definition: value ? pickDefinition(definitions, rank, value) : '',
         options: distinctOptions(plants, rank),
         preview: value ? matches.slice(0, 4) : samplePlants(plants, rank.column),
       };
     }),
-    [plants, chosen],
+    [plants, chosen, definitions],
   );
 
   const activeCount = Object.keys(chosen).length;
@@ -129,13 +184,18 @@ function BrowseView() {
       </header>
 
       {error && <p className="tx-alert" role="alert">{error}</p>}
-      {loading && <p className="tx-note">Loading plants…</p>}
+      {loading && (
+        <>
+          <p className="tx-note" role="status">Loading plants…</p>
+          <BrowseSkeleton />
+        </>
+      )}
       {!loading && !error && plants.length === 0 && (
         <div className="tx-empty">No published plants yet. Check back soon.</div>
       )}
 
-      {!loading && plants.length > 0 && rows.map(({ rank, value, total, options, preview }) => (
-        <section className="tx-rank" key={rank.key} aria-label={rank.label}>
+      {!loading && plants.length > 0 && rows.map(({ rank, value, total, options, preview, definition }, idx) => (
+        <section className="tx-rank" key={rank.key} aria-label={rank.label} style={{ '--i': idx }}>
           <div className="tx-rank-side">
             <div className="taxon-filter tx-filter">
               <FilterSelect
@@ -154,7 +214,7 @@ function BrowseView() {
 
           <div className="tx-rank-main">
             <div className="tx-rank-head">
-              <h2 className="tx-rank-title">{value || 'A few from each group'}</h2>
+              <h2 className="tx-rank-title" key={value || 'all'}>{value || 'A few from each group'}</h2>
               <button
                 type="button"
                 className="tx-btn tx-btn-ghost tx-btn-small"
@@ -166,10 +226,12 @@ function BrowseView() {
               </button>
             </div>
 
+            {definition && <p className="tx-rank-def">{definition}</p>}
+
             {preview.length === 0 ? (
               <div className="tx-empty small">No specimens to preview here yet.</div>
             ) : (
-              <div className="tx-cards taxon-cards">
+              <div className="tx-cards taxon-cards" key={value || 'all'}>
                 {preview.map((p) => (
                   <PlantCard key={p.id} plant={p} saved={savedIds.has(p.id)} onToggleSave={toggle} />
                 ))}
