@@ -356,9 +356,25 @@ function Shell({ me }) {
       <div className="adm-main">
         {db.demo && <div className="adm-demo">Demo mode: you are seeing sample data. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file to connect.</div>}
         <header className="adm-top">
-          <div className="adm-top-title">
-            <h1>{title}</h1>
-            {sub && <p>{sub}</p>}
+          <div className="adm-top-left">
+            {/* phones only (hidden by CSS on desktop): the sidebar is fully tucked away until this logo is tapped */}
+            <button
+              type="button"
+              className="adm-logo-toggle adm-top-toggle"
+              aria-label={collapsed ? 'Open navigation' : 'Close navigation'}
+              aria-expanded={!collapsed}
+              title={collapsed ? 'Open navigation' : 'Close navigation'}
+              onClick={toggleNav}
+            >
+              <img src={logo} alt="" />
+              <span className="adm-toggle-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d={collapsed ? CHEVRON_RIGHT : CHEVRON_LEFT} /></svg>
+              </span>
+            </button>
+            <div className="adm-top-title">
+              <h1>{title}</h1>
+              {sub && <p>{sub}</p>}
+            </div>
           </div>
           <div className="adm-top-user">
             <BellMenu userId={me.id} />

@@ -65,6 +65,9 @@
 }
 .admin-root .adm-logo-toggle:hover { box-shadow: 0 0 0 3px rgba(183, 217, 74, 0.4); }
 .admin-root .adm-logo-toggle img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+/* the same logo button, inside the top bar: only shown on phones (see the small-screen block) */
+.admin-root .adm-top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.admin-root .adm-logo-toggle.adm-top-toggle { display: none; }
 .admin-root .adm-toggle-badge {
   position: absolute; right: -5px; bottom: -3px; width: 18px; height: 18px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -481,12 +484,14 @@
 @media (max-width: 860px) {
   .admin-root { font-size: 0.82rem; }
 
-  /* navigation: icon rail on the left; expanded it opens as a drawer over the page, with a tap-to-close backdrop */
+  /* navigation: fully hidden while collapsed, so the page gets the whole width; the logo in the top bar opens it
+     as a drawer over the page, with a tap-to-close backdrop */
   .admin-root .adm-shell { flex-direction: row; }
-  .admin-root .adm-main { margin-left: 56px; }
+  .admin-root .adm-main { margin-left: 0; }
   .admin-root .adm-side { position: fixed; top: 0; bottom: 0; left: 0; height: auto; z-index: 40; width: min(250px, 82vw); padding: 12px 8px; }
-  .admin-root .adm-side:not(.collapsed) { box-shadow: 10px 0 30px rgba(0, 0, 0, 0.35); }
-  .admin-root .adm-side.collapsed { width: 56px; }
+  .admin-root .adm-side:not(.collapsed) { box-shadow: 10px 0 30px rgba(0, 0, 0, 0.35); animation: adm-fade 0.2s ease both; }
+  .admin-root .adm-side.collapsed { display: none; }
+  .admin-root .adm-logo-toggle.adm-top-toggle { display: block; box-shadow: 0 0 0 1px rgba(16, 35, 26, 0.18); }
   .admin-root .adm-scrim { display: block; position: fixed; inset: 0; z-index: 35; padding: 0; border: 0; background: rgba(16, 35, 26, 0.5); cursor: pointer; animation: adm-fade 0.2s ease both; }
   .admin-root .adm-logo-toggle { width: 38px; height: 38px; }
   .admin-root .adm-toggle-badge { width: 16px; height: 16px; right: -5px; bottom: -4px; }
