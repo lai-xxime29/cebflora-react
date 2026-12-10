@@ -10,27 +10,28 @@
 }
 }
 .hero {
-
   min-height: 90dvh;
   display: flex;
   align-items: center;
-  padding: 0 60px;
+  /* top padding keeps the headline clear of the navbar (the navbar is nudged down 30px) */
+  padding: 70px 60px 40px;
   animation-name: heroanim;
   animation-duration: 4s;
 }
 
 .hero-content { 
-  max-width: 80dvh; 
+  /* width-based cap. The old 80dvh cap changed whenever the bookmarks bar opened/closed
+     (the window got shorter), which squeezed the box and re-wrapped the headline. */
+  max-width: min(760px, 100%);
   margin-left: auto;
   text-align: right;
-  transform: translateY(-30px);
 }
 
 .hero h1 {
   font-family: var(--font-serif);
-  font-size: var(--font-size-22rem);
+  /* never larger than the original size, but capped so it can't blow up the layout */
+  font-size: min(var(--font-size-22rem), 5rem, 7vw);
   line-height: 1.1;
-  transform: translateY(-30px);
   margin: 12px 0 20px;
 }
 

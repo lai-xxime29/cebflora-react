@@ -269,10 +269,6 @@ function Combobox({
 function EditSkeleton() {
   return (
     <div className="edit-form sk-scope" role="status" aria-busy="true" aria-label="Loading plant form">
-      <div className="detail-bar">
-        <div className="skeleton skeleton-circle" />
-        <div className="skeleton skeleton-pill" />
-      </div>
       <div className="skeleton skeleton-card-tall" style={{ marginBottom: 14 }} />
       <div className="ef-sections">
         {[0, 1, 2].map((i) => (
@@ -312,6 +308,8 @@ export default function PlantEdit() {
   const [saving, setSaving] = useState(false);
   const [activeSection, setActiveSection] = useState(SECTIONS[0].id);
   const formRef = useRef(null);
+  const navRef = useRef(null);
+  const actionsRef = useRef(null);
 
   const [loadError, setLoadError] = useState('');
 
@@ -453,6 +451,66 @@ export default function PlantEdit() {
     }, { rootMargin: '-90px 0px -55% 0px', threshold: 0 });
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
+  }, [loading, loadError]);
+
+  // A sticky element measures from the content edge of its scroll container, so padding on that
+  // container leaves a gap between the element and the edge. The section bar is pulled up by the top
+  // padding so it sits flush at the top, and the action bar is pulled down by the bottom padding so it
+  // keeps a small fixed distance from the bottom (also at the very end of the page).
+  // Must stay above the early returns below (hooks cannot be called conditionally).
+  useEffect(() => {
+    const bar = navRef.current;
+    const actions = actionsRef.current;
+    if (loading || loadError || !bar) return undefined;
+    const ACTION_GAP = 12;   // px between the action bar and the bottom edge
+    // The real scroll container: the nearest ancestor that scrolls (auto/scroll/overlay) and has
+    // overflowing content. An ancestor that only clips (overflow: hidden) is used as a last resort.
+    const findScroller = () => {
+      let clip = null;
+      let el = bar.parentElement;
+      while (el && el !== document.body && el !== document.documentElement) {
+        const oy = getComputedStyle(el).overflowY;
+        if (/(auto|scroll|overlay)/.test(oy)) {
+          if (el.scrollHeight > el.clientHeight + 1) return el;
+          if (!clip) clip = el;
+        } else if (oy === 'hidden' && !clip) {
+          clip = el;
+        }
+        el = el.parentElement;
+      }
+      return clip;
+    };
+    let scroller = null;
+    const fit = () => {
+      scroller = findScroller();
+      const el = scroller;
+      const cs = el ? getComputedStyle(el) : null;
+      const padTop = cs ? parseFloat(cs.paddingTop) || 0 : 0;
+      // Distance between the scroller's content edge (where sticky measures from) and the bottom of
+      // what is actually visible. Measured, so it is right even when padding or the viewport differ.
+      let below = 0;
+      if (el && cs) {
+        const r = el.getBoundingClientRect();
+        const contentBottom = r.bottom - (parseFloat(cs.borderBottomWidth) || 0) - (parseFloat(cs.paddingBottom) || 0);
+        const visibleBottom = Math.min(r.bottom, window.innerHeight);
+        below = Math.max(0, visibleBottom - contentBottom);
+      }
+      bar.style.top = padTop > 0 ? `${-padTop}px` : '';
+      if (actions) {
+        actions.style.bottom = `${ACTION_GAP - below}px`;
+        actions.style.marginBottom = below > ACTION_GAP ? `${ACTION_GAP - below}px` : '';
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    if (ro) { ro.observe(document.body); if (scroller) ro.observe(scroller); }
+    return () => {
+      window.removeEventListener('resize', fit);
+      if (ro) ro.disconnect();
+      bar.style.top = '';
+      if (actions) { actions.style.bottom = ''; actions.style.marginBottom = ''; }
+    };
   }, [loading, loadError]);
 
   const set = (key) => (e) => {
@@ -745,49 +803,38 @@ export default function PlantEdit() {
 
   return (
     <div className="edit-form" ref={formRef}>
-      <div className="detail-bar">
-        <div className="detail-bar-right">
-          {isEdit && <StatusBadge status={status} />}
-          {isEdit && (
-            <button type="button" className="pill-btn" disabled={saving}
-              onClick={() => navigate(`/plants/${id}`)}>
-              View Mode
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="ef-progress">
-        <span className="ef-progress-text">
-          <strong>{doneAll}</strong> of {totalAll} required fields
-        </span>
-        <div className="ef-progress-track" role="progressbar" aria-label="Required fields completed"
-          aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-          <div className="ef-progress-bar" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-
-      
       {formError && <p className="error-banner" role="alert">{formError}</p>}
       {catalogue.plantsError && <p className="error-banner" role="alert">{catalogue.plantsError}</p>}
       {catalogue.defsError && (
         <p className="error-banner" role="alert">{catalogue.defsError} New taxonomy names can’t be added until this is fixed.</p>
       )}
 
-      <nav className="ef-nav" aria-label="Form sections">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className="ef-chip"
-            aria-current={activeSection === s.id ? 'true' : undefined}
-            onClick={() => goTo(s.id)}
-          >
-            {s.label}
-            {countBadge(s.id, 'ef-chip-count')}
-          </button>
-        ))}
-      </nav>
+      {/* one sticky bar: section chips on the left, required-fields progress on the right */}
+      <div className="ef-bar" ref={navRef}>
+        <nav className="ef-nav" aria-label="Form sections">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className="ef-chip"
+              aria-current={activeSection === s.id ? 'true' : undefined}
+              onClick={() => goTo(s.id)}
+            >
+              {s.label}
+              {countBadge(s.id, 'ef-chip-count')}
+            </button>
+          ))}
+        </nav>
+        <div className="ef-progress">
+          <div className="ef-progress-track" role="progressbar" aria-label="Required fields completed"
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+            <div className="ef-progress-bar" style={{ width: `${pct}%` }} />
+          </div>
+          <span className="ef-progress-text">
+            <strong>{doneAll}</strong> of {totalAll} required fields
+          </span>
+        </div>
+      </div>
 
       <div className="ef-sections">
         {/* ---------- 1. identity ---------- */}
@@ -1001,21 +1048,30 @@ export default function PlantEdit() {
       </div>
 
       {/* action bar: stays at the bottom while scrolling, and sits after the last card at the end */}
-      <div className="form-actions">
-        {status === 'draft' ? (
-          <>
-            <button type="button" className="pill-btn secondary" disabled={saving} onClick={() => save('draft')}>
-              {saving ? 'Saving…' : 'Save draft'}
-            </button>
+      <div className="form-actions" ref={actionsRef}>
+        {isEdit && (
+          <button type="button" className="pill-btn ghost" disabled={saving}
+            onClick={() => navigate(`/plants/${id}`, { state: { fromEdit: true } })}>
+            View Mode
+          </button>
+        )}
+        {status === 'draft' && (
+          <button type="button" className="pill-btn secondary" disabled={saving} onClick={() => save('draft')}>
+            {saving ? 'Saving…' : 'Save draft'}
+          </button>
+        )}
+        <div className="form-actions-primary">
+          {isEdit && <StatusBadge status={status} />}
+          {status === 'draft' ? (
             <button type="button" className="pill-btn" disabled={saving} onClick={() => save('pending')}>
               Submit for verification
             </button>
-          </>
-        ) : (
-          <button type="button" className="pill-btn" disabled={saving} onClick={() => save(status)}>
-            {saving ? 'Saving…' : 'Save changes'}
-          </button>
-        )}
+          ) : (
+            <button type="button" className="pill-btn" disabled={saving} onClick={() => save(status)}>
+              {saving ? 'Saving…' : 'Save changes'}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Bookmark, Maximize2, X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +14,32 @@ function Section({ title, children }) {
     <>
       <h4 className="label">{title}</h4>
       <p className={children ? 'prose' : 'empty-text'}>{children || 'Not provided yet.'}</p>
+    </>
+  );
+}
+
+// A photo with a shine sweep that runs until the image has finished loading, then the photo fades in.
+// The parent must be position: relative with overflow hidden (.gallery-main and .thumb are).
+function PhotoImg({ src, alt }) {
+  const [loaded, setLoaded] = useState(false);
+  const ref = useRef(null);
+
+  // a cached image can already be complete before React attaches onLoad
+  useEffect(() => {
+    if (ref.current && ref.current.complete) setLoaded(true);
+  }, []);
+
+  return (
+    <>
+      {!loaded && <span className="photo-shine" aria-hidden="true" />}
+      <img
+        ref={ref}
+        src={src}
+        alt={alt}
+        className={`photo-img${loaded ? ' loaded' : ''}`}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+      />
     </>
   );
 }
@@ -94,6 +120,7 @@ function DetailSkeleton() {
 export default function PlantDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { state: navState } = useLocation();
   const { profile } = useAuth();
   const { ids: savedIds, toggle } = useBookmarks();
 
@@ -167,12 +194,14 @@ export default function PlantDetail() {
     .filter((x) => x && x.title && x.body);
 
   const isOwner = plant.created_by === profile.id;
-  const canEdit = isOwner || profile.role === 'admin';
+  // "Edit Mode" only appears when you got here from Manage Plants > Plant Edit > "View Mode".
+  // Opening the plant from anywhere else (dashboard, search, saved...) shows the bookmark instead.
+  const cameFromEdit = Boolean(navState?.fromEdit);
+  const canEdit = cameFromEdit && (isOwner || profile.role === 'admin');
 
   return (
     <>
-      <div className="detail-bar">
-
+      <div className="detail-bar detail-bar-float">
         <div className="detail-bar-right">
           {plant.status !== 'published' && <StatusBadge status={plant.status} />}
           {canEdit ? (
@@ -213,7 +242,7 @@ export default function PlantDetail() {
               aria-label="Maximize photo"
               onClick={() => setViewing(0)}
             >
-              <img src={mainPhoto.url} alt={displayName(plant)} />
+              <PhotoImg key={mainPhoto.url} src={mainPhoto.url} alt={displayName(plant)} />
               <span className="zoom-hint"><Maximize2 size={16} /></span>
             </button>
           ) : (
@@ -224,7 +253,7 @@ export default function PlantDetail() {
             <div className="gallery-thumbs">
               {thumbs.map((t) => (
                 <button key={t.id ?? t.url} type="button" className="thumb" aria-label={`Maximize photo ${t.i + 1}`} onClick={() => setViewing(t.i)}>
-                  <img src={t.url} alt={`${displayName(plant)} photo ${t.i + 1}`} />
+                  <PhotoImg key={t.url} src={t.url} alt={`${displayName(plant)} photo ${t.i + 1}`} />
                 </button>
               ))}
             </div>

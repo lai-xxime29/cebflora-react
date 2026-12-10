@@ -373,7 +373,25 @@
 @media (max-width: 800px) {
   .choice-grid, .diff-grid, .mode-grid { grid-template-columns: 1fr; }
   .answers { grid-template-columns: 1fr; }
-  .stat-grid { grid-template-columns: 1fr; }
+  /* results: compact 3-column stats on mobile */
+  .stat-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+  .stat { padding: 10px 4px; gap: 2px; border-radius: 12px; border-width: 1.5px; text-align: center; }
+  .stat-value { font-size: 1.15rem; gap: 3px; }
+  .stat-value svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .stat-label { font-size: 0.66rem; line-height: 1.2; }
+  .results-hero { margin-bottom: 14px; gap: 4px; }
+  .rank-icon { width: 56px; height: 56px; }
+  .rank-title { font-size: 1.5rem; margin-top: 6px; }
+  .results-hero p { font-size: 0.85rem; }
+  .review { margin-bottom: 18px; }
+  .review h3 { font-size: 0.95rem; margin-bottom: 8px; }
+  .review-item { padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; }
+  .review-q { font-size: 0.9rem; margin-bottom: 6px; }
+  .review-a { font-size: 0.82rem; gap: 4px 14px; }
+  .review-item .feedback-lineage { font-size: 0.72rem; margin-top: 4px; }
+  .results-actions { flex-wrap: nowrap; gap: 6px; }
+  .results-actions .quiz-btn { flex: 1 1 0; min-width: 0; padding: 8px 6px; gap: 4px; font-size: 0.7rem; line-height: 1.15; text-align: center; justify-content: center; border-radius: 999px; }
+  .results-actions .quiz-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
   .quiz-card { padding: 20px 16px; }
   .quiz-start-bar { 
     position:relative;

@@ -846,10 +846,11 @@ button.gallery-main:focus-visible .zoom-hint { opacity: 1; }
 }
 
 /* ---------- section navigation (sticky chips) ---------- */
+/* Sticky bars use z-index 8: above the focused card (6) but below the header and its dropdowns. */
 .ef-nav {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 8;
   display: flex;
   gap: 8px;
   margin: 0 0 20px;
@@ -1120,7 +1121,7 @@ button.gallery-main:focus-visible .zoom-hint { opacity: 1; }
 .edit-form .form-actions {
   position: sticky;
   bottom: 0px;
-  z-index: 20;
+  z-index: 8;
   margin: 90px 0 0;
   padding: 0px 0 0px;
   border-top: none;
@@ -1211,7 +1212,7 @@ button.gallery-main:focus-visible .zoom-hint { opacity: 1; }
 .mp-toolbar .mp-add { flex: 0 0 auto; justify-content: center; width: 40px; height: 40px; padding: 0; gap: 0; }
 
 /* table */
-.table-card { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28); animation: mp-pop 0.45s ease backwards; padding: 12px 0;}
+.table-card { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28); animation: mp-pop 0.45s ease backwards; padding: 0 0 12px;}
 .table-card thead th { background: #e1efc9; color: #2f4a26; }
 .table-card tbody tr { transition: background 0.2s ease, box-shadow 0.2s ease; }
 .table-card tbody tr.mp-row {
@@ -1463,4 +1464,206 @@ p.mp-count { margin: 8px 0 0; color: rgba(255, 255, 255, 0.7); font-size: 0.85re
   .mp-sk::after { animation: none !important; }
   .mp-toolbar .mp-add, .mp-toolbar .mp-add svg, .table-card tbody tr,
   .table-card .row-btn, .activity-stats span { transition: none !important; }
+}
+
+/* =====================================================================
+   5. PLANT DETAIL: photo shine-sweep loading + bookmark position
+   ===================================================================== */
+@keyframes pd-shine { to { transform: translateX(100%); } }
+
+/* the photo boxes already clip their content; .thumb also needs to be a positioning parent */
+.thumb { position: relative; }
+
+.photo-shine {
+  position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none;
+  background: rgba(255, 255, 255, 0.06);
+}
+.photo-shine::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.22) 50%, transparent 80%);
+  animation: pd-shine 1.4s ease-in-out infinite;
+}
+
+.gallery-main .photo-img,
+.thumb .photo-img { opacity: 0; transition: opacity 0.4s ease; }
+.gallery-main .photo-img.loaded,
+.thumb .photo-img.loaded { opacity: 1; }
+
+/* keep the zoom icon above the shine */
+.zoom-hint { z-index: 2; }
+
+/* The bar above the detail grid takes no height; its buttons float at the top-right, level with the plant name */
+.detail-bar-float { position: relative; z-index: 5; height: 0; margin-bottom: 0; }
+.detail-bar-float .detail-bar-right { position: absolute; top: 0; right: 0; }
+
+/* tablets and phones: keep a long name from running under the button */
+@media (max-width: 1100px) {
+  .detail-bar-float + .detail .col-left h1,
+  .detail-bar-float + .detail .col-left .sci { padding-right: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-shine::after { animation: none; }
+  .gallery-main .photo-img, .thumb .photo-img { transition: none; }
+}
+
+/* =====================================================================
+   6. EDIT FORM: one sticky top bar (section chips left, required-fields progress right)
+   .ef-bar is the sticky element; .ef-nav and .ef-progress sit inside it without their own boxes.
+   Phones: the progress drops to a second line inside the same bar.
+   ===================================================================== */
+.ef-bar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 0 0 20px;
+  padding: 6px 12px;
+  border: 2px solid rgba(200, 227, 99, 0.14);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.94);
+}
+
+.ef-bar .ef-nav {
+  position: static;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.ef-bar .ef-progress {
+  flex: 0 3 340px;   /* wider than before, but it gives way first so the chips are not cut off */
+  min-width: 240px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+@media (max-width: 800px) {
+  .ef-bar { flex-wrap: wrap; }
+  .ef-bar .ef-nav { flex: 1 1 100%; }
+  .ef-bar .ef-progress { flex: 1 1 100%; min-width: 0; }
+}
+
+@media (max-width: 640px) {
+  .ef-bar { padding: 5px 8px; border-radius: 12px; }
+  /* the top bar is two lines tall on phones, so scrolled-to cards need a bigger top margin */
+  .ef-card { scroll-margin-top: 104px; }
+}
+
+/* =====================================================================
+   7. EDIT FORM: sticky bottom bar (View Mode + Save draft + Submit / Save changes)
+   The status badge sits on top of the main button. On phones all the buttons share one row.
+   JS (PlantEdit.jsx) sets bottom / margin-bottom so the bar keeps a small gap from the bottom edge.
+   ===================================================================== */
+.edit-form .form-actions {
+  position: sticky;
+  bottom: 12px;
+  z-index: 8;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.edit-form .form-actions .pill-btn {
+  flex: 0 1 auto;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+  padding: 9px 22px;
+}
+
+.form-actions-primary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;   /* status badge sits on the right */
+  gap: 4px;
+  min-width: 0;
+}
+
+.form-actions-primary .badge {
+  padding: 1px 10px;
+  font-size: 0.68rem;
+  line-height: 1.3;
+}
+
+/* View Mode: a quiet outline so Save draft / Submit stay the main actions */
+.pill-btn.ghost {
+  background: #0b0f0a;   /* solid so it stays readable over the content scrolling behind it */
+  color: #e6eee0;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+@media (max-width: 640px) {
+  .edit-form .form-actions {
+    gap: 6px;
+    margin-top: 12px;
+    padding: 0;
+  }
+  .edit-form .form-actions > .pill-btn { flex: 1 1 0; }
+  .edit-form .form-actions .form-actions-primary { flex: 1.5 1 0; }
+  .edit-form .form-actions .pill-btn {
+    min-height: 36px;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .edit-form .form-actions .form-actions-primary .pill-btn { width: 100%; }
+}
+
+/* Phones: the action bar is no longer sticky. It sits in the normal flow right after the last card,
+   so it can never cover a field (like "Add a section"). !important overrides the inline
+   bottom / margin-bottom that PlantEdit.jsx sets for the sticky version. */
+@media (max-width: 640px) {
+  .edit-form .form-actions {
+    position: static !important;
+    bottom: auto !important;
+    margin: 16px 0 0 !important;
+  }
+  .edit-form { padding-bottom: 24px; }
+}
+
+/* =====================================================================
+   PLANT DETAIL: smaller "Edit Mode" button on tablets and phones so it fits beside the plant name
+   (placed last so it wins over the earlier .pill-btn rules)
+   ===================================================================== */
+@media (max-width: 800px) {
+  .detail-bar-float .detail-bar-right .pill-btn {
+    padding: 6px 14px;
+    gap: 6px;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  /* the name needs a little more room on the right when this button (wider than the bookmark) is shown */
+  .detail-bar-float:has(.pill-btn) + .detail .col-left h1,
+  .detail-bar-float:has(.pill-btn) + .detail .col-left .sci { padding-right: 104px; }
+}
+
+@media (max-width: 480px) {
+  .detail-bar-float .detail-bar-right .pill-btn {
+    padding: 5px 12px;
+    font-size: 0.72rem;
+    border-width: 1.25px;
+  }
+  .detail-bar-float:has(.pill-btn) + .detail .col-left h1,
+  .detail-bar-float:has(.pill-btn) + .detail .col-left .sci { padding-right: 92px; }
 }

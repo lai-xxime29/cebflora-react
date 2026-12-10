@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Landmark, Mail, Pencil, ShieldCheck, User } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Landmark, Mail, ShieldCheck, User } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { CARD_FIELDS, monthYear } from '../lib/plants';
@@ -17,7 +17,7 @@ import '../styles/account.css';    // editing, security section, delete dialog
 
 // The signed-in person's OWN profile (route: /profile). Same layout as the curator / member
 // profiles, for every role. Editable: the About text (Introduction tab) and the profile photo
-// (pencil icon on the photo: choose, crop, save or remove).
+// (camera icon on the photo: choose, crop, save or remove).
 // Recent activity is shown here, built from what this person has bookmarked, published,
 // verified, and from an approved curator application.
 
@@ -159,7 +159,7 @@ export default function Profile() {
   const [verifiedRows, setVerifiedRows] = useState([]);
   const [bookmarksFailed, setBookmarksFailed] = useState(false);
   const [state, setState] = useState('loading'); // loading | ready | missing | error
-  const [showAll, setShowAll] = useState(false);
+  const [page, setPage] = useState(1);           // bookmarks page (PREVIEW_COUNT plants each)
   const [tab, setTab] = useState('intro'); // intro | about
 
   // editing the About text
@@ -192,7 +192,7 @@ export default function Profile() {
     if (!uid) return undefined;
     let cancelled = false;
     setState('loading');
-    setShowAll(false);
+    setPage(1);
     setTab('intro');
     setBookmarksFailed(false);
     setEditing(false);
@@ -265,7 +265,12 @@ export default function Profile() {
     () => bookmarks.map((b) => b.plant).filter((p) => savedIds.has(p.id)),
     [bookmarks, savedIds],
   );
-  const rows = useMemo(() => (showAll ? items : items.slice(0, PREVIEW_COUNT)), [items, showAll]);
+  const pageCount = Math.max(1, Math.ceil(items.length / PREVIEW_COUNT));
+  const safePage = Math.min(page, pageCount); // stays valid when a bookmark is removed
+  const rows = useMemo(
+    () => items.slice((safePage - 1) * PREVIEW_COUNT, safePage * PREVIEW_COUNT),
+    [items, safePage],
+  );
 
   const activity = useMemo(() => {
     const events = [];
@@ -632,11 +637,11 @@ export default function Profile() {
               type="button"
               className="mp-avatar-btn"
               onClick={openPhotoDialog}
-              aria-label="Edit profile photo"
+              aria-label="Change profile photo"
               aria-haspopup="dialog"
-              title="Edit profile photo"
+              title="Change profile photo"
             >
-              <Pencil aria-hidden="true" strokeWidth={2} />
+              <Camera aria-hidden="true" strokeWidth={2} />
             </button>
           </div>
 
@@ -788,9 +793,27 @@ export default function Profile() {
           )}
 
           {!bookmarksFailed && count > PREVIEW_COUNT && (
-            <button type="button" className="cp-link cp-see-all" onClick={() => setShowAll((v) => !v)}>
-              {showAll ? 'Show fewer plants' : 'See all bookmarked plants'}
-            </button>
+            <nav className="mp-pager" aria-label="Bookmarked plants pages">
+              <button
+                type="button"
+                className="mp-pager-btn"
+                onClick={() => setPage(safePage - 1)}
+                disabled={safePage <= 1}
+                aria-label="Previous page"
+              >
+                <ChevronLeft aria-hidden="true" size={16} />
+              </button>
+              <span className="mp-pager-info" aria-live="polite">Page {safePage} of {pageCount}</span>
+              <button
+                type="button"
+                className="mp-pager-btn"
+                onClick={() => setPage(safePage + 1)}
+                disabled={safePage >= pageCount}
+                aria-label="Next page"
+              >
+                <ChevronRight aria-hidden="true" size={16} />
+              </button>
+            </nav>
           )}
         </section>
 

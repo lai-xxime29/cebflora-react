@@ -869,3 +869,84 @@ form.search-box { margin: 0; }
 /* a notification's unread highlight fades out when it is read */
 .notif-item { transition: background 0.25s ease; }
 .notif-dot { transition: background 0.25s ease; }
+
+
+/* =====================================================================
+   PHONES: compact layout (laptop styles above are untouched).
+   Kept at the very end so these win over the earlier phone rules.
+   ===================================================================== */
+@media (max-width: 800px) {
+  /* sidebar drawer + floating logo */
+  .sidebar { width: 84px; padding-top: 12px; }
+  .sidebar-toggle { width: 38px; height: 38px; margin-bottom: 12px; }
+  .sidebar-toggle .toggle-badge { width: 18px; height: 18px; right: -5px; bottom: -3px; }
+  .sidebar-toggle .toggle-badge svg { width: 11px; height: 11px; }
+  .sidebar.collapsed .sidebar-toggle { top: 8px; left: 10px; width: 38px; height: 38px; }
+  .nav-item { min-height: 50px; padding: 8px 4px; gap: 5px; border-left-width: 3px; font-size: 0.5rem; }
+  .nav-item svg { width: 19px; height: 19px; }
+  .nav-item.icon-only svg { width: 22px; height: 22px; }
+  .nav-label { max-width: 70px; }
+  .nav-item.active .nav-label { font-size: 0.56rem; }
+
+  /* top bar: thin search pill */
+  .app-shell .topbar,
+  .app-shell.nav-collapsed .topbar { margin: 0 10px 0 56px; gap: 8px; padding: 10px 0 8px; row-gap: 6px; }
+  .topbar .search-box { height: 34px; padding: 0 10px; gap: 6px; border-width: 1.5px; }
+  .topbar .search-box:focus-within { box-shadow: 0 0 0 3px rgba(200, 227, 99, 0.35), 0 4px 12px rgba(0, 0, 0, 0.3); }
+  .topbar .search-box .search-submit svg { width: 16px; height: 16px; }
+  .topbar .search-box input[type="text"] { font-size: 0.8rem; }
+  .topbar .search-box .search-clear { width: 20px; height: 20px; }
+  .topbar .search-box .search-clear svg { width: 14px; height: 14px; }
+  .icon-btn { padding: 2px; }
+  .icon-btn > svg:first-child { width: 20px; height: 20px; }
+  .notif-badge { top: -3px; right: -5px; min-width: 12px; height: 12px; font-size: 0.58rem; line-height: 12px; border-width: 1.5px; }
+  .avatar-btn { width: 32px; height: 32px; font-size: 0.85rem; }
+  .breadcrumb ol { font-size: 0.7rem; gap: 4px; }
+  .breadcrumb li { gap: 4px; }
+  .breadcrumb .crumb-sep { width: 12px; height: 12px; }
+
+  /* dropdowns */
+  .dropdown-panel { min-width: 170px; padding: 8px; margin-top: 6px; border-radius: 10px; }
+  .dropdown-email { font-size: 0.7rem; padding: 2px 6px 6px; }
+  .dropdown-panel .dropdown-item { padding: 7px 6px; font-size: 0.8rem; }
+  .dropdown-panel.notif-panel { width: min(320px, calc(100vw - 20px)); padding: 8px 0 4px; }
+  .notif-head { padding: 0 12px 8px; font-size: 0.8rem; }
+  .notif-markall { font-size: 0.72rem; }
+  .notif-list { max-height: 300px; }
+  .notif-item { padding: 9px 12px; gap: 8px; }
+  .notif-list li .notif-item { padding-right: 38px; }
+  .notif-title { font-size: 0.8rem; }
+  .notif-message { font-size: 0.75rem; line-height: 1.35; }
+  .notif-time { font-size: 0.68rem; }
+  .notif-delete { top: 6px; right: 8px; width: 24px; height: 24px; }
+
+  /* content */
+  .content-area { padding: 14px 12px 32px; }
+  .welcome { margin-bottom: 16px; font-size: 1.1rem; gap: 6px; }
+  .welcome-leaf { width: 22px; height: 22px; }
+  .specimen-tab { padding: 6px 16px 16px; font-size: 0.8rem; border-radius: 14px 14px 0 0; }
+  .specimen-card { gap: 10px; padding: 10px; margin-top: -10px; border-radius: 12px; }
+  .specimen-info h2 { margin: 0 0 6px; font-size: 1rem; }
+  .specimen-info p { font-size: 0.76rem; line-height: 1.45; }
+  .specimen-info .tags { gap: 5px; padding-top: 8px; }
+  .specimen-info .tag { padding: 3px 9px; font-size: 0.62rem; }
+  .dots { gap: 8px; margin-top: 18px; }
+  .dots button { width: 10px; height: 10px; }
+  .dots button.active { width: 24px; }
+  .apply-link { margin-top: 20px; }
+  .section-head .circle-btn { width: 30px; height: 30px; }
+  .section-head .circle-btn svg { width: 16px; height: 16px; }
+}
+
+@media (max-width: 480px) {
+  .app-shell .topbar,
+  .app-shell.nav-collapsed .topbar { margin: 0 8px 0 54px; gap: 6px; padding: 8px 0 6px; }
+  .topbar .search-box { height: 32px; padding: 0 9px; gap: 5px; }
+  .topbar .search-box input[type="text"] { font-size: 0.78rem; }
+  .avatar-btn { width: 30px; height: 30px; font-size: 0.8rem; }
+  .icon-btn > svg:first-child { width: 19px; height: 19px; }
+  .dropdown-panel.notif-panel { width: min(320px, calc(100vw - 16px)); }
+}
+
+/* lets the browser handle vertical scrolling while we handle horizontal swipes */
+.swipe-area { touch-action: pan-y; user-select: none; -webkit-user-select: none; }

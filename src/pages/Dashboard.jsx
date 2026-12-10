@@ -11,6 +11,7 @@ import PlantCardPending from '../components/PlantCardPending';
 import SpecimenOfTheDay from '../components/SpecimenOfTheDay';
 import { PlantGridSkeleton, SpecimenSkeleton } from '../components/Skeletons';
 import { CARD_FIELDS, SPECIMEN_FIELDS } from '../lib/plants';
+import useSwipe from '../lib/useSwipe';
 import '../styles/style.css';
 import '../styles/dashboard.css';
 import '../styles/bookmarks.css'; // .bm-error / .bm-retry for the saved-plants error line
@@ -70,6 +71,12 @@ export default function Dashboard() {
   const pageCount = Math.ceil(recents.length / PAGE_SIZE);
   const visibleRecents = recents.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
 
+  // swipe left = next page, swipe right = previous page (touch screens)
+  const swipe = useSwipe({
+    onLeft: () => setPage((p) => Math.min(p + 1, pageCount - 1)),
+    onRight: () => setPage((p) => Math.max(p - 1, 0)),
+  });
+
   return (
     <>
       <h1 className="welcome">
@@ -95,10 +102,12 @@ export default function Dashboard() {
         <p className="muted-note">Plants you open will show up here so you can pick up where you stopped.</p>
       ) : (
         <>
-          <div className="plant-grid" key={page}>
-            {visibleRecents.map((p) => (
-              <PlantCard key={p.id} plant={p} saved={savedIds.has(p.id)} onToggleSave={toggle} />
-            ))}
+          <div className="swipe-area" {...swipe}>
+            <div className="plant-grid" key={page}>
+              {visibleRecents.map((p) => (
+                <PlantCard key={p.id} plant={p} saved={savedIds.has(p.id)} onToggleSave={toggle} />
+              ))}
+            </div>
           </div>
           {pageCount > 1 && (
             <div className="dots">

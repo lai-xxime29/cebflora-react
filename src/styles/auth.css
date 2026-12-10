@@ -569,3 +569,111 @@
 .auth-card .pw-toggle[aria-pressed="true"] { color: var(--color-accent-yellow); }
 .auth-card .pw-toggle:focus-visible { outline: 2px solid var(--color-accent-yellow); outline-offset: 1px; }
 .auth-card .pw-toggle svg { display: block; pointer-events: none; }
+
+
+/* =====================================================================
+   PHONES: smaller auth pages (Sign in / Create account, Find your account,
+   Verify email, Choose a new password). Desktop styles above are untouched.
+   Placed last so these win over the earlier rules.
+   ===================================================================== */
+@media (max-width: 600px) {
+  .auth-page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 52px 12px 16px;          /* top room for the "Back to ..." link */
+  }
+  .auth-page .return-home {
+    top: 10px;
+    left: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+  }
+
+  /* the card itself */
+  .auth-page .auth-card {
+    box-sizing: border-box;
+    padding: 22px 18px 20px;
+    border-width: 2px;
+    border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(208, 222, 205, 0.4);
+  }
+  .auth-page .auth-card .brand { gap: 8px; margin-bottom: 12px; }
+  .auth-page .auth-card .brand img,
+  .auth-page .auth-card .brand svg { height: 32px; width: auto; }
+
+  /* headings and intro text (Find account / Verify email). The desktop design nudges these up with
+     position offsets; on phones the offsets are removed and plain margins are used instead. */
+  .auth-page .auth-card .verify1 { bottom: 0; margin: 0 0 2px; font-size: 0.66rem; letter-spacing: 3px; }
+  .auth-page .auth-card .verify2 { bottom: 0; margin: 0 0 6px; font-size: 1.35rem; letter-spacing: 0.5px; line-height: 1.2; }
+  .auth-page .auth-card .verify3 { bottom: 0; margin: 0 0 12px; font-size: 0.8rem; line-height: 1.45; overflow-wrap: anywhere; }
+  .auth-page .auth-card .otp-loc { bottom: 0; }
+
+  /* Choose a new password: same idea. Its title, text and form use inline offsets, hence !important */
+  .auth-page .auth-card > h2[style] { bottom: 0 !important; margin: 0 0 6px !important; font-size: 1.35rem !important; line-height: 1.2; }
+  .auth-page .auth-card > p[style]  { bottom: 0 !important; margin: 0 0 12px !important; font-size: 0.8rem !important; line-height: 1.45; }
+  .auth-page .auth-card > form[style] { bottom: 0 !important; }
+
+  /* Sign in / Create account tabs */
+  .auth-page .auth-card .auth-tabs { margin-bottom: 14px; border-radius: 6px; }
+  .auth-page .auth-card .auth-tabs button { padding: 8px 6px; font-size: 0.82rem; }
+
+  /* form */
+  .auth-page .auth-card label { font-size: 0.78rem; }
+  .auth-page .auth-card input:not([type="checkbox"]) {
+    box-sizing: border-box;
+    height: 40px;
+    padding-top: 0;                   /* left / right padding is kept (room for the eye button) */
+    padding-bottom: 0;
+    font-size: 0.88rem;
+  }
+  .auth-page .auth-card .name-row { gap: 8px; }
+  .auth-page .auth-card .checkbox-row { gap: 8px; font-size: 0.78rem; }
+  .auth-page .auth-card .field-error { font-size: 0.74rem; line-height: 1.35; }
+  .auth-page .auth-card .form-note { font-size: 0.78rem; }
+  .auth-page .auth-card .btn { padding: 9px 14px; font-size: 0.86rem; }
+
+  /* 6-digit code box */
+  .auth-page .auth-card input.otp-input {
+    top: 0;
+    height: 46px;
+    padding: 0 8px;
+    letter-spacing: 8px;
+    font-size: 1.15rem;
+  }
+
+  /* show / hide password (eye) button */
+  .auth-page .auth-card .pw-toggle { width: 28px; height: 28px; right: 6px; }
+  .auth-page .auth-card .pw-toggle svg { width: 16px; height: 16px; }
+}
+
+/* Terms and Privacy Notice window: a little smaller text and tighter boxes on phones */
+@media (max-width: 520px) {
+  .terms-head h2 { font-size: 1.05rem; }
+  .terms-head .terms-updated { font-size: 0.7rem; }
+  .terms-x { width: 30px; height: 30px; }
+  .terms-tabs button { padding: 8px 6px; font-size: 0.8rem; }
+  .terms-body p,
+  .terms-body li { font-size: 0.8rem; line-height: 1.55; }
+  .terms-body .terms-summary { padding: 10px 12px; }
+  .terms-section { padding: 10px 10px 6px; }
+  .terms-section h4 { gap: 8px; font-size: 0.9rem; }
+  .terms-num { width: 20px; height: 20px; font-size: 0.68rem; }
+  .terms-btn { min-width: 0; padding: 9px 14px; font-size: 0.82rem; }
+}
+
+/* very narrow phones (about 360px and below) */
+@media (max-width: 360px) {
+  .auth-page { padding: 48px 8px 12px; }
+  .auth-page .auth-card { padding: 18px 14px 16px; }
+  .auth-page .auth-card .verify2 { font-size: 1.2rem; }
+  .auth-page .auth-card > h2[style] { font-size: 1.2rem !important; }
+  .auth-page .auth-card .verify3,
+  .auth-page .auth-card > p[style] { font-size: 0.76rem !important; }
+  .auth-page .auth-card .auth-tabs button { font-size: 0.78rem; }
+  .auth-page .auth-card .name-row { gap: 6px; }
+  .auth-page .auth-card label { font-size: 0.74rem; }
+  .auth-page .auth-card input:not([type="checkbox"]) { height: 38px; font-size: 0.84rem; }
+  .auth-page .auth-card input.otp-input { height: 42px; letter-spacing: 6px; font-size: 1.05rem; }
+}
