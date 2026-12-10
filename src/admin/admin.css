@@ -571,3 +571,11 @@
   .admin-root .adm-seg button { flex: 0 0 auto; white-space: nowrap; padding-left: 14px; padding-right: 14px; }
   .admin-root .adm-stats { min-width: 0; }
 }
+
+/* stop sideways scrolling, only while an admin page is open */
+html:has(.admin-root),
+html:has(.admin-root) body {
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
