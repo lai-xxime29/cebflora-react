@@ -110,8 +110,8 @@
 }
 
 .auth-tabs button {
-  font-family: var(--font-sans);
-  font-weight: 800px;
+  font-family: var(--font-serif);
+  font-weight: 600px;
   flex: 1;
   padding: 10px;
   border: none;
