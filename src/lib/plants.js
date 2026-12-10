@@ -9,7 +9,7 @@ export const CONSERVATION = [
 
 export const STATUS = {
   draft:     { label: 'Draft',                 className: 'draft' },
-  pending:   { label: 'Awaiting verification', className: 'pending' },
+  pending:   { label: 'Pending',               className: 'pending' },
   published: { label: 'Published',             className: 'published' },
 };
 
