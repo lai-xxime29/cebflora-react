@@ -554,3 +554,20 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-root *, .admin-root *::before, .admin-root *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- fix: no sideways page scroll on mobile ---------- */
+.admin-root { max-width: 100%; overflow-x: clip; }          /* 'clip' won't break position: sticky like 'hidden' can */
+.admin-root .adm-shell { width: 100%; max-width: 100vw; }
+.admin-root .adm-main,
+.admin-root .adm-content { min-width: 0; max-width: 100%; }
+.admin-root .adm-content > * { min-width: 0; max-width: 100%; }
+
+/* tables scroll inside their card instead of stretching the page */
+.admin-root .adm-table-card { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+@media (max-width: 860px) {
+  .admin-root .adm-table { min-width: 560px; }               /* table keeps readable columns and scrolls inside the card */
+  .admin-root .adm-seg { overflow-x: auto; }                 /* filter tabs (Approved / Rejected …) scroll inside themselves */
+  .admin-root .adm-seg button { flex: 0 0 auto; white-space: nowrap; padding-left: 14px; padding-right: 14px; }
+  .admin-root .adm-stats { min-width: 0; }
+}
