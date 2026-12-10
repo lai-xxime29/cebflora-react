@@ -36,6 +36,22 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true; };
   }, [userId]);
 
+  // 3) Re-read the profile row (e.g. after an admin changes this person's role).
+  // Doesn't touch `loading`, so the app doesn't flash a loading screen.
+  const refreshProfile = useCallback(async () => {
+    if (!userId) return;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+    if (error) {
+      console.error('Could not refresh profile:', error);
+      return;
+    }
+    setProfileState({ userId, data });
+  }, [userId]);
+
   const profile = profileState.userId === userId ? profileState.data : null;
   const loading = session === undefined || (!!userId && profileState.userId !== userId);
 
@@ -44,7 +60,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ session: session ?? null, profile, loading, logOut }}>
+    <AuthContext.Provider value={{ session: session ?? null, profile, loading, logOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

@@ -145,7 +145,7 @@ function NavItem({ item, active, onClick, iconOnly = false }) {
 }
 
 export default function DashboardLayout() {
-  const { profile, logOut } = useAuth();
+  const { profile, logOut, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const { pathname, search, state, key } = useLocation();
 
@@ -179,7 +179,12 @@ export default function DashboardLayout() {
     markAllRead,
     deleteNotification,
     deleteAll,
-  } = useNotifications(profile?.id);
+  } = useNotifications(profile?.id, (row) => {
+    // an admin changed this person's role: reload the profile so the sidebar and pages update
+    if (/role has been changed/i.test(row.title || '') && typeof refreshProfile === 'function') {
+      Promise.resolve(refreshProfile()).catch((err) => console.error(err));
+    }
+  });
 
   // keep the search box in step with the URL (back/forward buttons, shared links)
   useEffect(() => {

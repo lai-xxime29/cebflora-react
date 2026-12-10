@@ -18,6 +18,9 @@ function Profile({ id, users, apps, records, events, views, reload }) {
   const { toast, confirm, refreshStats } = useAdminUI();
   const user = users.find(u => same(u.id, id));
   const startRole = user && ROLE_TABS.some(t => t.value === user.role) ? user.role : 'user';
+  // Institution can't be assigned from here; it only stays listed for accounts that already have it,
+  // so the select still matches their current role and saving can't silently turn them into a student.
+  const roleOptions = ROLE_TABS.filter(t => t.value !== 'institution' || startRole === 'institution');
   const [role, setRole] = useState(startRole);
   const [busy, setBusy] = useState(false);
   if (!user) return <NotFound what="user" to={`${CONFIG.BASE}/roles`} label="Back to user roles" />;
@@ -59,7 +62,7 @@ function Profile({ id, users, apps, records, events, views, reload }) {
               <div>
                 <label htmlFor="adm-role">Account type</label><br />
                 <select id="adm-role" value={role} onChange={e => setRole(e.target.value)}>
-                  {ROLE_TABS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  {roleOptions.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
               <button type="button" className="adm-btn adm-btn-gold" disabled={!changed || busy} onClick={saveRole}>{busy ? 'Saving…' : 'Save role'}</button>
