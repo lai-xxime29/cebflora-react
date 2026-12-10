@@ -1,4 +1,3 @@
-
 @keyframes formIn {
    0% { 
     opacity: 0;
@@ -111,8 +110,8 @@
 }
 
 .auth-tabs button {
-  font-family: var(--font-sans);
-  font-weight: 800px;
+  font-family: var(--font-serif);
+  font-weight: 600px;
   flex: 1;
   padding: 10px;
   border: none;
@@ -271,3 +270,410 @@
 }
 /* under the checkbox there is no input margin to tuck the message into */
 .checkbox-row + .field-error { margin-top: 0; }
+
+
+/* ===== added: "Create one" link inside the no-account message ===== */
+.auth-card .link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ===== added: Terms and Privacy Notice window (shown on <body>, so it is centred on the whole screen) ===== */
+@keyframes termsContentIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* dark backdrop that fades in; clicking it closes the window */
+.terms-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 16px;
+  background: rgba(4, 12, 7, 0.74);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+.terms-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.25s ease, visibility 0s;
+}
+
+/* the window rises and settles into place */
+.terms-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  max-height: 88vh;
+  max-height: min(88dvh, 780px);
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid rgba(200, 227, 99, 0.4);
+  border-radius: 18px;
+  background: #0b270a;
+  color: rgb(214, 208, 208);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateY(18px) scale(0.97);
+  transition: opacity 0.28s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.terms-overlay.open .terms-dialog {
+  opacity: 1;
+}
+
+.terms-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 12px;
+}
+.terms-head h2 {
+  margin: 0;
+  font-family: var(--font-mont);
+  font-size: 1.4rem;
+  line-height: 1.2;
+  color: var(--color-accent-ygreen);
+}
+.terms-head .terms-updated {
+  margin: 4px 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+.terms-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(214, 208, 208);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.25s ease;
+}
+.terms-x:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+/* Terms of Use / Privacy Notice tabs */
+.terms-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.terms-tabs button {
+  position: relative;
+  padding: 10px 16px;
+  border: none;
+  background: none;
+  color: rgb(190, 184, 184);
+  font-family: var(--font-mont);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.terms-tabs button::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #c8e363;
+  transform: scaleX(0);
+  transition: transform 0.25s ease;
+}
+.terms-tabs button:hover { color: #fff; }
+.terms-tabs button.active { color: var(--color-accent-yellow); }
+.terms-tabs button.active::after { transform: scaleX(1); }
+
+/* thin bar that fills as the text is read */
+.terms-progress { height: 3px; background: rgba(255, 255, 255, 0.08); }
+.terms-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-accent-yellow), yellowgreen);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.12s linear;
+}
+
+/* the text scrolls, the header and buttons stay put */
+.terms-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 24px 8px;
+  text-align: left;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 227, 99, 0.5) transparent;
+}
+.terms-body:focus-visible { outline: 2px solid var(--color-accent-yellow); outline-offset: -2px; }
+.terms-content { animation: termsContentIn 0.3s ease both; }
+.terms-body p,
+.terms-body li {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: rgb(214, 208, 208);
+}
+.terms-body p { margin: 0 0 10px; }
+.terms-body ul { margin: 0; padding-left: 20px; }
+.terms-body li { margin-bottom: 4px; }
+.terms-body strong { color: #fff; }
+
+.terms-body .terms-summary {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--color-accent-yellow);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.terms-section {
+  margin: 0 0 16px;
+  padding: 12px 14px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.terms-section:hover { border-color: rgba(200, 227, 99, 0.35); background: rgba(255, 255, 255, 0.05); }
+.terms-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  color: #fff;
+}
+.terms-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-accent-yellow);
+  color: #0b270a;
+  font-family: var(--font-mont);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.terms-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.18);
+}
+.terms-btn {
+  min-width: 130px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-family: var(--font-mont);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+.terms-btn:hover { transform: translateY(-1px); }
+.terms-btn:active { transform: none; }
+.terms-btn-ghost {
+  border: 1px solid rgba(214, 208, 208, 0.55);
+  background: transparent;
+  color: rgb(214, 208, 208);
+}
+.terms-btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+.terms-btn-solid {
+  border: 0;
+  background: var(--color-accent-yellow);
+  color: #000;
+}
+.terms-btn-solid:hover { background: rgb(255, 252, 71); }
+.terms-btn:focus-visible,
+.terms-x:focus-visible,
+.terms-tabs button:focus-visible { outline: 2px solid var(--color-accent-yellow); outline-offset: 2px; }
+
+@media (max-width: 520px) {
+  .terms-overlay { padding: 8px; }
+  .terms-dialog { opacity: 1; border-radius: 14px; max-height: 94vh; max-height: 94dvh; }
+  .terms-head { padding: 16px 16px 10px; }
+  .terms-head h2 { font-size: 1.2rem; }
+  .terms-tabs { padding: 0 12px; }
+  .terms-tabs button { flex: 1; padding: 10px 8px; }
+  .terms-body { padding: 14px 16px 6px; }
+  .terms-foot { flex-direction: column-reverse; padding: 12px 16px 16px; }
+  .terms-btn { width: 100%; }
+}
+
+/* no motion for people who asked their device for less of it */
+@media (prefers-reduced-motion: reduce) {
+  .terms-overlay,
+  .terms-dialog,
+  .terms-x,
+  .terms-tabs button::after,
+  .terms-progress span,
+  .terms-btn,
+  .terms-section { transition: none; }
+  .terms-content { animation: none; }
+  .terms-dialog { transform: none; }
+}
+
+/* ===== added: show / hide password (eye button inside the box) ===== */
+.auth-card .pw-toggle {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.auth-card .pw-toggle:hover { color: var(--color-accent-yellow); background: rgba(255, 255, 255, 0.08); }
+.auth-card .pw-toggle[aria-pressed="true"] { color: var(--color-accent-yellow); }
+.auth-card .pw-toggle:focus-visible { outline: 2px solid var(--color-accent-yellow); outline-offset: 1px; }
+.auth-card .pw-toggle svg { display: block; pointer-events: none; }
+
+
+/* =====================================================================
+   PHONES: smaller auth pages (Sign in / Create account, Find your account,
+   Verify email, Choose a new password). Desktop styles above are untouched.
+   Placed last so these win over the earlier rules.
+   ===================================================================== */
+@media (max-width: 600px) {
+  .auth-page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 52px 12px 16px;          /* top room for the "Back to ..." link */
+  }
+  .auth-page .return-home {
+    top: 10px;
+    left: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+  }
+
+  /* the card itself */
+  .auth-page .auth-card {
+    box-sizing: border-box;
+    padding: 22px 18px 20px;
+    border-width: 2px;
+    border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(208, 222, 205, 0.4);
+  }
+  .auth-page .auth-card .brand { gap: 8px; margin-bottom: 12px; }
+  .auth-page .auth-card .brand img,
+  .auth-page .auth-card .brand svg { height: 32px; width: auto; }
+
+  /* headings and intro text (Find account / Verify email). The desktop design nudges these up with
+     position offsets; on phones the offsets are removed and plain margins are used instead. */
+  .auth-page .auth-card .verify1 { bottom: 0; margin: 0 0 2px; font-size: 0.66rem; letter-spacing: 3px; }
+  .auth-page .auth-card .verify2 { bottom: 0; margin: 0 0 6px; font-size: 1.35rem; letter-spacing: 0.5px; line-height: 1.2; }
+  .auth-page .auth-card .verify3 { bottom: 0; margin: 0 0 12px; font-size: 0.8rem; line-height: 1.45; overflow-wrap: anywhere; }
+  .auth-page .auth-card .otp-loc { bottom: 0; }
+
+  /* Choose a new password: same idea. Its title, text and form use inline offsets, hence !important */
+  .auth-page .auth-card > h2[style] { bottom: 0 !important; margin: 0 0 6px !important; font-size: 1.35rem !important; line-height: 1.2; }
+  .auth-page .auth-card > p[style]  { bottom: 0 !important; margin: 0 0 12px !important; font-size: 0.8rem !important; line-height: 1.45; }
+  .auth-page .auth-card > form[style] { bottom: 0 !important; }
+
+  /* Sign in / Create account tabs */
+  .auth-page .auth-card .auth-tabs { margin-bottom: 14px; border-radius: 6px; }
+  .auth-page .auth-card .auth-tabs button { padding: 8px 6px; font-size: 0.82rem; }
+
+  /* form */
+  .auth-page .auth-card label { font-size: 0.78rem; }
+  .auth-page .auth-card input:not([type="checkbox"]) {
+    box-sizing: border-box;
+    height: 40px;
+    padding-top: 0;                   /* left / right padding is kept (room for the eye button) */
+    padding-bottom: 0;
+    font-size: 0.88rem;
+  }
+  .auth-page .auth-card .name-row { gap: 8px; }
+  .auth-page .auth-card .checkbox-row { gap: 8px; font-size: 0.78rem; }
+  .auth-page .auth-card .field-error { font-size: 0.74rem; line-height: 1.35; }
+  .auth-page .auth-card .form-note { font-size: 0.78rem; }
+  .auth-page .auth-card .btn { padding: 9px 14px; font-size: 0.86rem; }
+
+  /* 6-digit code box */
+  .auth-page .auth-card input.otp-input {
+    top: 0;
+    height: 46px;
+    padding: 0 8px;
+    letter-spacing: 8px;
+    font-size: 1.15rem;
+  }
+
+  /* show / hide password (eye) button */
+  .auth-page .auth-card .pw-toggle { width: 28px; height: 28px; right: 6px; }
+  .auth-page .auth-card .pw-toggle svg { width: 16px; height: 16px; }
+}
+
+/* Terms and Privacy Notice window: a little smaller text and tighter boxes on phones */
+@media (max-width: 520px) {
+  .terms-head h2 { font-size: 1.05rem; }
+  .terms-head .terms-updated { font-size: 0.7rem; }
+  .terms-x { width: 30px; height: 30px; }
+  .terms-tabs button { padding: 8px 6px; font-size: 0.8rem; }
+  .terms-body p,
+  .terms-body li { font-size: 0.8rem; line-height: 1.55; }
+  .terms-body .terms-summary { padding: 10px 12px; }
+  .terms-section { padding: 10px 10px 6px; }
+  .terms-section h4 { gap: 8px; font-size: 0.9rem; }
+  .terms-num { width: 20px; height: 20px; font-size: 0.68rem; }
+  .terms-btn { min-width: 0; padding: 9px 14px; font-size: 0.82rem; }
+}
+
+/* very narrow phones (about 360px and below) */
+@media (max-width: 360px) {
+  .auth-page { padding: 48px 8px 12px; }
+  .auth-page .auth-card { padding: 18px 14px 16px; }
+  .auth-page .auth-card .verify2 { font-size: 1.2rem; }
+  .auth-page .auth-card > h2[style] { font-size: 1.2rem !important; }
+  .auth-page .auth-card .verify3,
+  .auth-page .auth-card > p[style] { font-size: 0.76rem !important; }
+  .auth-page .auth-card .auth-tabs button { font-size: 0.78rem; }
+  .auth-page .auth-card .name-row { gap: 6px; }
+  .auth-page .auth-card label { font-size: 0.74rem; }
+  .auth-page .auth-card input:not([type="checkbox"]) { height: 38px; font-size: 0.84rem; }
+  .auth-page .auth-card input.otp-input { height: 42px; letter-spacing: 6px; font-size: 1.05rem; }
+}

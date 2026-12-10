@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronDown, ImagePlus, Plus, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, FileText, ImagePlus, Info, Layers, Leaf, Plus, Tag, X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { describeError } from '../lib/errors';
@@ -52,6 +52,25 @@ const REQUIRED_TO_SUBMIT = [
   ['source', 'source'],
 ];
 const SELECT_KEYS = ['conservation_status', 'ecological_zone'];
+
+// The form is split into groups. These are the required fields of each group (used for the
+// progress bar and the little "3/5" counters). Together they match REQUIRED_TO_SUBMIT + photos.
+const GROUP_KEYS = {
+  identity: ['local_name', 'scientific_name', 'source'],
+  classification: ['ecological_zone', 'conservation_status', 'phylum', 'class_name', 'order_name', 'family', 'genus'],
+  about: ['description', 'identifying_features', 'biology'],
+  habitat: ['habitat', 'source_collection', 'local_uses', 'ecology', 'cultivation'],
+};
+
+// Order of the section chips at the top of the form
+const SECTIONS = [
+  { id: 'identity', label: 'Identity' },
+  { id: 'photos', label: 'Photos & links' },
+  { id: 'classification', label: 'Classification' },
+  { id: 'about', label: 'About' },
+  { id: 'habitat', label: 'Habitat & use' },
+  { id: 'extra', label: 'Extra' },
+];
 
 const newKey = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
@@ -246,6 +265,28 @@ function Combobox({
   );
 }
 
+// Shimmering placeholder shown while an existing plant is being loaded for editing.
+function EditSkeleton() {
+  return (
+    <div className="edit-form sk-scope" role="status" aria-busy="true" aria-label="Loading plant form">
+      <div className="skeleton skeleton-card-tall" style={{ marginBottom: 14 }} />
+      <div className="ef-sections">
+        {[0, 1, 2].map((i) => (
+          <div className="ef-card" key={i} style={{ '--i': i }}>
+            <div className="skeleton skeleton-title" />
+            <div className="ef-skel-grid">
+              <div className="skeleton skeleton-input" />
+              <div className="skeleton skeleton-input" />
+              <div className="skeleton skeleton-input" />
+              <div className="skeleton skeleton-input" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function PlantEdit() {
   const { id } = useParams();
   const isEdit = Boolean(id);
@@ -265,7 +306,10 @@ export default function PlantEdit() {
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
+  const [activeSection, setActiveSection] = useState(SECTIONS[0].id);
   const formRef = useRef(null);
+  const navRef = useRef(null);
+  const actionsRef = useRef(null);
 
   const [loadError, setLoadError] = useState('');
 
@@ -392,6 +436,82 @@ export default function PlantEdit() {
 
     return () => { cancelled = true; };
   }, [id, isEdit, navigate, profile.id, profile.role]);
+
+  // Highlights the chip of the section that is currently on screen.
+  // Must stay above the early returns below (hooks cannot be called conditionally).
+  useEffect(() => {
+    if (loading || loadError || typeof IntersectionObserver === 'undefined') return undefined;
+    const els = SECTIONS.map((s) => document.getElementById(`sec-${s.id}`)).filter(Boolean);
+    if (els.length === 0) return undefined;
+    const io = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((en) => en.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible[0]) setActiveSection(visible[0].target.id.replace('sec-', ''));
+    }, { rootMargin: '-90px 0px -55% 0px', threshold: 0 });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [loading, loadError]);
+
+  // A sticky element measures from the content edge of its scroll container, so padding on that
+  // container leaves a gap between the element and the edge. The section bar is pulled up by the top
+  // padding so it sits flush at the top, and the action bar is pulled down by the bottom padding so it
+  // keeps a small fixed distance from the bottom (also at the very end of the page).
+  // Must stay above the early returns below (hooks cannot be called conditionally).
+  useEffect(() => {
+    const bar = navRef.current;
+    const actions = actionsRef.current;
+    if (loading || loadError || !bar) return undefined;
+    const ACTION_GAP = 12;   // px between the action bar and the bottom edge
+    // The real scroll container: the nearest ancestor that scrolls (auto/scroll/overlay) and has
+    // overflowing content. An ancestor that only clips (overflow: hidden) is used as a last resort.
+    const findScroller = () => {
+      let clip = null;
+      let el = bar.parentElement;
+      while (el && el !== document.body && el !== document.documentElement) {
+        const oy = getComputedStyle(el).overflowY;
+        if (/(auto|scroll|overlay)/.test(oy)) {
+          if (el.scrollHeight > el.clientHeight + 1) return el;
+          if (!clip) clip = el;
+        } else if (oy === 'hidden' && !clip) {
+          clip = el;
+        }
+        el = el.parentElement;
+      }
+      return clip;
+    };
+    let scroller = null;
+    const fit = () => {
+      scroller = findScroller();
+      const el = scroller;
+      const cs = el ? getComputedStyle(el) : null;
+      const padTop = cs ? parseFloat(cs.paddingTop) || 0 : 0;
+      // Distance between the scroller's content edge (where sticky measures from) and the bottom of
+      // what is actually visible. Measured, so it is right even when padding or the viewport differ.
+      let below = 0;
+      if (el && cs) {
+        const r = el.getBoundingClientRect();
+        const contentBottom = r.bottom - (parseFloat(cs.borderBottomWidth) || 0) - (parseFloat(cs.paddingBottom) || 0);
+        const visibleBottom = Math.min(r.bottom, window.innerHeight);
+        below = Math.max(0, visibleBottom - contentBottom);
+      }
+      bar.style.top = padTop > 0 ? `${-padTop}px` : '';
+      if (actions) {
+        actions.style.bottom = `${ACTION_GAP - below}px`;
+        actions.style.marginBottom = below > ACTION_GAP ? `${ACTION_GAP - below}px` : '';
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    if (ro) { ro.observe(document.body); if (scroller) ro.observe(scroller); }
+    return () => {
+      window.removeEventListener('resize', fit);
+      if (ro) ro.disconnect();
+      bar.style.top = '';
+      if (actions) { actions.style.bottom = ''; actions.style.marginBottom = ''; }
+    };
+  }, [loading, loadError]);
 
   const set = (key) => (e) => {
     const { value } = e.target;
@@ -621,167 +741,138 @@ export default function PlantEdit() {
   };
 
   if (loadError) return <p className="error-banner" role="alert">{loadError}</p>;
-  if (loading) return <p className="muted-note">Loading…</p>;
+  if (loading) return <EditSkeleton />;
 
   const field = (key) => `field${errors[key] ? ' has-error' : ''}`;
   const status = meta.status;
 
+  // ---------- progress (required fields only) ----------
+  const isFilled = (k) => String(form[k] ?? '').trim() !== '';
+  const tally = (keys) => ({ done: keys.filter(isFilled).length, total: keys.length });
+  const counts = {
+    identity: tally(GROUP_KEYS.identity),
+    photos: { done: photos.length > 0 ? 1 : 0, total: 1 },
+    classification: tally(GROUP_KEYS.classification),
+    about: tally(GROUP_KEYS.about),
+    habitat: tally(GROUP_KEYS.habitat),
+  };
+  const doneAll = Object.values(counts).reduce((n, c) => n + c.done, 0);
+  const totalAll = Object.values(counts).reduce((n, c) => n + c.total, 0);
+  const pct = totalAll > 0 ? Math.round((doneAll / totalAll) * 100) : 0;
+
+  const goTo = (sectionId) => {
+    document.getElementById(`sec-${sectionId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // "3/5" counter, or a tick once the group is complete. Sections without required fields show nothing.
+  const countBadge = (sectionId, className) => {
+    const c = counts[sectionId];
+    if (!c) return null;
+    const complete = c.done === c.total;
+    return (
+      <span className={`${className}${complete ? ' done' : ''}`}>
+        {complete ? <Check size={12} aria-label="Complete" /> : `${c.done}/${c.total}`}
+      </span>
+    );
+  };
+
   // A titled paragraph box (Habitat, Ecology, ...). Plain function, not a component,
   // so typing never remounts the textarea and drops focus.
-  const textSection = (key, label, placeholder, rows = 4) => (
-    <div className={field(key)}>
-      <label className="label" htmlFor={`f-${key}`}>{label} <span className="req">*</span></label>
+  const textSection = (key, label, placeholder, rows = 4, full = false) => (
+    <div className={`${field(key)}${full ? ' ef-full' : ''}`}>
+      <label htmlFor={`f-${key}`}>{label} <span className="req">*</span></label>
       <textarea id={`f-${key}`} rows={rows} value={form[key]} onChange={set(key)} placeholder={placeholder} />
       {errors[key] && <span className="err-text">{errors[key]}</span>}
     </div>
   );
 
+  // One grouped card. Plain function for the same reason as above.
+  const card = (sectionId, Icon, title, sub, index, body) => (
+    <section id={`sec-${sectionId}`} className="ef-card" style={{ '--i': index }} aria-labelledby={`h-${sectionId}`}>
+      <header className="ef-card-head">
+        <span className="ef-card-icon" aria-hidden="true"><Icon size={18} /></span>
+        <div className="ef-card-titles">
+          <h2 className="ef-card-title" id={`h-${sectionId}`}>{title}</h2>
+          <p className="ef-card-sub">{sub}</p>
+        </div>
+        {countBadge(sectionId, 'ef-count')}
+      </header>
+      <div className="ef-card-body">{body}</div>
+    </section>
+  );
+
   return (
     <div className="edit-form" ref={formRef}>
-      <div className="detail-bar">
-        <button type="button" className="circle-btn" aria-label="Back to manage"
-          onClick={() => navigate('/manage')}>
-          <ArrowLeft size={22} />
-        </button>
-        <div className="detail-bar-right">
-          {isEdit && <StatusBadge status={status} />}
-          {isEdit && (
-            <button type="button" className="pill-btn" disabled={saving}
-              onClick={() => navigate(`/plants/${id}`)}>
-              View Mode
-            </button>
-          )}
-        </div>
-      </div>
-
-      <p className="form-hint">
-        Fields marked <span className="req">*</span> are required to submit. Additional information and the
-        collection date are optional. A draft only needs the scientific name, ecological zone, family and genus,
-        and is only visible to you.
-      </p>
       {formError && <p className="error-banner" role="alert">{formError}</p>}
       {catalogue.plantsError && <p className="error-banner" role="alert">{catalogue.plantsError}</p>}
       {catalogue.defsError && (
         <p className="error-banner" role="alert">{catalogue.defsError} New taxonomy names can’t be added until this is fixed.</p>
       )}
 
-      <div className="detail">
-        {/* ---------- left column ---------- */}
-        <div className="col-left">
-          <div className={field('local_name')}>
-            <label htmlFor="f-local">Local name (Cebuano) <span className="req">*</span></label>
-            <Combobox
-              id="f-local"
-              label="Local name"
-              noun="local name"
-              freeText
-              placeholder="e.g. Nipa"
-              value={form.local_name}
-              options={nameOptions.local}
-              loading={!catalogue.ready}
-              onChange={changeName('local_name')}
-              onCommit={commitName('local_name')}
-            />
-            {nameHint.field === 'local_name' && <span className="hint-text name-hint">{nameHint.text}</span>}
-            {errors.local_name && <span className="err-text">{errors.local_name}</span>}
+      {/* one sticky bar: section chips on the left, required-fields progress on the right */}
+      <div className="ef-bar" ref={navRef}>
+        <nav className="ef-nav" aria-label="Form sections">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className="ef-chip"
+              aria-current={activeSection === s.id ? 'true' : undefined}
+              onClick={() => goTo(s.id)}
+            >
+              {s.label}
+              {countBadge(s.id, 'ef-chip-count')}
+            </button>
+          ))}
+        </nav>
+        <div className="ef-progress">
+          <div className="ef-progress-track" role="progressbar" aria-label="Required fields completed"
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+            <div className="ef-progress-bar" style={{ width: `${pct}%` }} />
           </div>
-          <div className={field('scientific_name')}>
-            <label htmlFor="f-sci">Scientific name <span className="req">*</span></label>
-            <Combobox
-              id="f-sci"
-              label="Scientific name"
-              noun="scientific name"
-              freeText
-              placeholder="e.g. Nypa fruticans"
-              value={form.scientific_name}
-              options={nameOptions.sci}
-              loading={!catalogue.ready}
-              onChange={changeName('scientific_name')}
-              onCommit={commitName('scientific_name')}
-            />
-            {nameHint.field === 'scientific_name' && <span className="hint-text name-hint">{nameHint.text}</span>}
-            {errors.scientific_name && <span className="err-text">{errors.scientific_name}</span>}
-          </div>
-
-          {textSection('habitat', 'Habitat', 'Where does it grow? (soil, water, elevation, region)')}
-          {textSection('source_collection', 'Source collection', 'How the specimen was collected. Do not include exact coordinates.')}
-          {textSection('local_uses', 'Local uses', 'Traditional or practical uses in the community')}
-          {textSection('ecology', 'Ecology', 'How it interacts with its surroundings: pollinators, seed dispersal, role in the ecosystem')}
-          {textSection('cultivation', 'Cultivation', 'How to grow and propagate it: planting, soil, care, harvesting')}
+          <span className="ef-progress-text">
+            <strong>{doneAll}</strong> of {totalAll} required fields
+          </span>
         </div>
+      </div>
 
-        {/* ---------- center column ---------- */}
-        <div className="col-center">
-          <div className={`field${errors.photos ? ' has-error' : ''}`}>
-            <span className="label">Photos <span className="req">*</span></span>
-            <div className="photo-grid">
-              {photos.map((p, i) => (
-                <div className="photo-tile" key={p.key}>
-                  <img src={p.url} alt={`Photo ${i + 1}`} />
-                  {i === 0 && <span className="main-badge">Main</span>}
-                  <button type="button" className="remove-btn" aria-label="Remove photo" onClick={() => removePhoto(p)}>
-                    <X size={14} />
-                  </button>
-                </div>
-              ))}
-              {photos.length < MAX_PHOTOS && (
-                <label className="add-tile">
-                  <ImagePlus size={26} />
-                  <span>Add photo</span>
-                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={addPhotos} />
-                </label>
-              )}
+      <div className="ef-sections">
+        {/* ---------- 1. identity ---------- */}
+        {card('identity', Tag, 'Identity & source', 'Names, where the specimen came from and when it was collected.', 0, (
+          <div className="ef-grid">
+            <div className={field('local_name')}>
+              <label htmlFor="f-local">Local name (Cebuano) <span className="req">*</span></label>
+              <Combobox
+                id="f-local"
+                label="Local name"
+                noun="local name"
+                freeText
+                placeholder="e.g. Nipa"
+                value={form.local_name}
+                options={nameOptions.local}
+                loading={!catalogue.ready}
+                onChange={changeName('local_name')}
+                onCommit={commitName('local_name')}
+              />
+              {nameHint.field === 'local_name' && <span className="hint-text name-hint">{nameHint.text}</span>}
+              {errors.local_name && <span className="err-text">{errors.local_name}</span>}
             </div>
-            <span className="hint-text">
-              The first photo is the main one. JPG, PNG or WebP, up to {MAX_MB} MB each, {MAX_PHOTOS} photos max.
-            </span>
-            {errors.photos && <span className="err-text">{errors.photos}</span>}
-          </div>
-
-          <div className="info-pair">
-            <div className={field('ecological_zone')}>
-              <label htmlFor="f-zone">Ecological zone <span className="req">*</span></label>
-              <select id="f-zone" value={form.ecological_zone} onChange={set('ecological_zone')}>
-                <option value="">Choose…</option>
-                {ZONES.map((z) => <option key={z} value={z}>{cap(z)}</option>)}
-              </select>
-              {errors.ecological_zone && <span className="err-text">{errors.ecological_zone}</span>}
-            </div>
-            <div className={field('conservation_status')}>
-              <label htmlFor="f-cons">Conservation status <span className="req">*</span></label>
-              <select id="f-cons" value={form.conservation_status} onChange={set('conservation_status')}>
-                <option value="">Not specified</option>
-                {CONSERVATION.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-              {errors.conservation_status && <span className="err-text">{errors.conservation_status}</span>}
-            </div>
-          </div>
-
-          <div className={`field${errors.links ? ' has-error' : ''}`}>
-            <span className="label">External links</span>
-            {links.map((l) => (
-              <div className="link-row" key={l.key}>
-                <input type="url" value={l.url} placeholder="https://…" aria-label="Link address"
-                  onChange={(e) => updateLink(l.key, 'url', e.target.value)} />
-                <input type="text" value={l.label} placeholder="Label (optional)" aria-label="Link label"
-                  onChange={(e) => updateLink(l.key, 'label', e.target.value)} />
-                <button type="button" className="icon-remove" aria-label="Remove link" onClick={() => removeLink(l.key)}>
-                  <X size={16} />
-                </button>
-              </div>
-            ))}
-            <button type="button" className="text-btn" onClick={addLink}><Plus size={16} /> Add a link</button>
-            {errors.links && <span className="err-text">{errors.links}</span>}
-          </div>
-
-          <div className="meta-row edit">
-            <div className="field">
-              <label htmlFor="f-collected">Collected</label>
-              <input id="f-collected" type="date" value={form.collected_on} onChange={set('collected_on')} />
-            </div>
-            <div className="fact">
-              <span>Verified by</span>
-              <strong>{meta.verifier || 'Not yet verified'}</strong>
+            <div className={field('scientific_name')}>
+              <label htmlFor="f-sci">Scientific name <span className="req">*</span></label>
+              <Combobox
+                id="f-sci"
+                label="Scientific name"
+                noun="scientific name"
+                freeText
+                placeholder="e.g. Nypa fruticans"
+                value={form.scientific_name}
+                options={nameOptions.sci}
+                loading={!catalogue.ready}
+                onChange={changeName('scientific_name')}
+                onCommit={commitName('scientific_name')}
+              />
+              {nameHint.field === 'scientific_name' && <span className="hint-text name-hint">{nameHint.text}</span>}
+              {errors.scientific_name && <span className="err-text">{errors.scientific_name}</span>}
             </div>
             <div className={field('source')}>
               <label htmlFor="f-source">Source <span className="req">*</span></label>
@@ -798,102 +889,189 @@ export default function PlantEdit() {
               />
               {errors.source && <span className="err-text">{errors.source}</span>}
             </div>
-          </div>
-
-          <span className="label">Taxonomy</span>
-          <p className="hint-text tax-hint">
-            Type to search the saved names. If yours is not listed, add it as a new one with its definition.
-          </p>
-          <div className="tax-grid edit">
-            <div className="field"><label htmlFor="t-domain">Domain</label>
-              <input id="t-domain" type="text" value={form.domain} readOnly aria-readonly="true" /></div>
-            <div className="field"><label htmlFor="t-kingdom">Kingdom</label>
-              <input id="t-kingdom" type="text" value={form.kingdom} readOnly aria-readonly="true" /></div>
-            {TAXA.map((t) => (
-              <div className={field(t.field)} key={t.rank}>
-                <label htmlFor={t.id}>{t.label} <span className="req">*</span></label>
-                <Combobox
-                  id={t.id}
-                  label={t.label}
-                  value={form[t.field]}
-                  options={taxOptions[t.rank] ?? []}
-                  definition={definitionFor(t.rank, form[t.field])}
-                  pending={newTaxa[t.rank]}
-                  canAdd={canAdd}
-                  loading={!catalogue.ready}
-                  onChange={changeTax(t.field)}
-                  onAddNew={addNewTaxon(t)}
-                />
-                {errors[t.field] && <span className="err-text">{errors[t.field]}</span>}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ---------- right column ---------- */}
-        <div className="col-right">
-          <div className={field('description')}>
-            <label className="label" htmlFor="f-desc">Description <span className="req">*</span></label>
-            <textarea id="f-desc" rows={6} value={form.description} onChange={set('description')}
-              placeholder="A short overview anyone can understand" />
-            {errors.description && <span className="err-text">{errors.description}</span>}
-          </div>
-          {textSection('identifying_features', 'Identifying features', 'Leaves, flowers, fruit, bark… what makes it recognizable?', 5)}
-          {textSection('biology', 'Biology', 'How the plant lives and grows: structure, life cycle, adaptations', 5)}
-        </div>
-      </div>
-
-      {/* ---------- additional information (subtitle + explanation) ---------- */}
-      <div className="extra-sections">
-        <span className="label">Additional information</span>
-        <p className="hint-text">
-          Add any other topic worth sharing. Give it a subtitle, like “Habitat” above, then explain it in a paragraph.
-        </p>
-
-        {sections.map((s, i) => (
-          <div className="extra-card" key={s.key}>
-            <div className={field(`sec-title-${s.key}`)}>
-              <label htmlFor={`x-title-${s.key}`}>Subtitle</label>
-              <input id={`x-title-${s.key}`} type="text" value={s.title} placeholder="e.g. Cultural significance"
-                onChange={(e) => updateSection(s.key, 'title', e.target.value)} />
-              {errors[`sec-title-${s.key}`] && <span className="err-text">{errors[`sec-title-${s.key}`]}</span>}
+            <div className="field">
+              <label htmlFor="f-collected">Collected</label>
+              <input id="f-collected" type="date" value={form.collected_on} onChange={set('collected_on')} />
             </div>
-            <div className={field(`sec-body-${s.key}`)}>
-              <label htmlFor={`x-body-${s.key}`}>Explanation</label>
-              <textarea id={`x-body-${s.key}`} rows={4} value={s.body} placeholder="Write the explanation here"
-                onChange={(e) => updateSection(s.key, 'body', e.target.value)} />
-              {errors[`sec-body-${s.key}`] && <span className="err-text">{errors[`sec-body-${s.key}`]}</span>}
-            </div>
-            <button type="button" className="icon-remove" aria-label={`Remove additional section ${i + 1}`}
-              onClick={() => removeSection(s.key)}>
-              <X size={16} />
-            </button>
           </div>
         ))}
 
-        <button type="button" className="text-btn" onClick={addSection}><Plus size={16} /> Add a section</button>
+        {/* ---------- 2. photos and links ---------- */}
+        {card('photos', ImagePlus, 'Photos & links', 'The first photo is shown as the main one. Links are optional.', 1, (
+          <>
+            <div className={`field${errors.photos ? ' has-error' : ''}`}>
+              <span className="ef-field-label">Photos <span className="req">*</span></span>
+              <div className="photo-grid">
+                {photos.map((p, i) => (
+                  <div className="photo-tile" key={p.key}>
+                    <img src={p.url} alt={`Photo ${i + 1}`} />
+                    {i === 0 && <span className="main-badge">Main</span>}
+                    <button type="button" className="remove-btn" aria-label="Remove photo" onClick={() => removePhoto(p)}>
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))}
+                {photos.length < MAX_PHOTOS && (
+                  <label className="add-tile">
+                    <ImagePlus size={26} />
+                    <span>Add photo</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={addPhotos} />
+                  </label>
+                )}
+              </div>
+              <span className="hint-text">
+                JPG, PNG or WebP, up to {MAX_MB} MB each, {MAX_PHOTOS} photos max.
+              </span>
+              {errors.photos && <span className="err-text">{errors.photos}</span>}
+            </div>
+
+            <div className={`field${errors.links ? ' has-error' : ''}`}>
+              <span className="ef-field-label">External links</span>
+              {links.map((l) => (
+                <div className="link-row" key={l.key}>
+                  <input type="url" value={l.url} placeholder="https://…" aria-label="Link address"
+                    onChange={(e) => updateLink(l.key, 'url', e.target.value)} />
+                  <input type="text" value={l.label} placeholder="Label (optional)" aria-label="Link label"
+                    onChange={(e) => updateLink(l.key, 'label', e.target.value)} />
+                  <button type="button" className="icon-remove" aria-label="Remove link" onClick={() => removeLink(l.key)}>
+                    <X size={16} />
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="text-btn" onClick={addLink}><Plus size={16} /> Add a link</button>
+              {errors.links && <span className="err-text">{errors.links}</span>}
+            </div>
+          </>
+        ))}
+
+        {/* ---------- 3. classification ---------- */}
+        {card('classification', Layers, 'Classification', 'Where it lives, how threatened it is, and its place in the taxonomy.', 2, (
+          <>
+            <div className="ef-grid">
+              <div className={field('ecological_zone')}>
+                <label htmlFor="f-zone">Ecological zone <span className="req">*</span></label>
+                <select id="f-zone" value={form.ecological_zone} onChange={set('ecological_zone')}>
+                  <option value="">Choose…</option>
+                  {ZONES.map((z) => <option key={z} value={z}>{cap(z)}</option>)}
+                </select>
+                {errors.ecological_zone && <span className="err-text">{errors.ecological_zone}</span>}
+              </div>
+              <div className={field('conservation_status')}>
+                <label htmlFor="f-cons">Conservation status <span className="req">*</span></label>
+                <select id="f-cons" value={form.conservation_status} onChange={set('conservation_status')}>
+                  <option value="">Not specified</option>
+                  {CONSERVATION.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                {errors.conservation_status && <span className="err-text">{errors.conservation_status}</span>}
+              </div>
+            </div>
+
+            <h3 className="ef-subhead">Taxonomy</h3>
+            <p className="hint-text tax-hint">
+              Type to search the saved names. If yours is not listed, add it as a new one with its definition.
+            </p>
+            <div className="ef-grid cols-3">
+              <div className="field"><label htmlFor="t-domain">Domain</label>
+                <input id="t-domain" type="text" value={form.domain} readOnly aria-readonly="true" /></div>
+              <div className="field"><label htmlFor="t-kingdom">Kingdom</label>
+                <input id="t-kingdom" type="text" value={form.kingdom} readOnly aria-readonly="true" /></div>
+              {TAXA.map((t) => (
+                <div className={field(t.field)} key={t.rank}>
+                  <label htmlFor={t.id}>{t.label} <span className="req">*</span></label>
+                  <Combobox
+                    id={t.id}
+                    label={t.label}
+                    value={form[t.field]}
+                    options={taxOptions[t.rank] ?? []}
+                    definition={definitionFor(t.rank, form[t.field])}
+                    pending={newTaxa[t.rank]}
+                    canAdd={canAdd}
+                    loading={!catalogue.ready}
+                    onChange={changeTax(t.field)}
+                    onAddNew={addNewTaxon(t)}
+                  />
+                  {errors[t.field] && <span className="err-text">{errors[t.field]}</span>}
+                </div>
+              ))}
+            </div>
+          </>
+        ))}
+
+        {/* ---------- 4. about the plant ---------- */}
+        {card('about', FileText, 'About the plant', 'A general overview, what makes it recognizable, and how it lives.', 3, (
+          <div className="ef-grid">
+            {textSection('description', 'Description', 'A short overview anyone can understand', 5, true)}
+            {textSection('identifying_features', 'Identifying features', 'Leaves, flowers, fruit, bark… what makes it recognizable?', 5)}
+            {textSection('biology', 'Biology', 'How the plant lives and grows: structure, life cycle, adaptations', 5)}
+          </div>
+        ))}
+
+        {/* ---------- 5. habitat and use ---------- */}
+        {card('habitat', Leaf, 'Habitat & use', 'Where it grows, how it is used, and how to grow it.', 4, (
+          <div className="ef-grid">
+            {textSection('habitat', 'Habitat', 'Where does it grow? (soil, water, elevation, region)')}
+            {textSection('source_collection', 'Source collection', 'How the specimen was collected. Do not include exact coordinates.')}
+            {textSection('local_uses', 'Local uses', 'Traditional or practical uses in the community')}
+            {textSection('ecology', 'Ecology', 'How it interacts with its surroundings: pollinators, seed dispersal, role in the ecosystem')}
+            {textSection('cultivation', 'Cultivation', 'How to grow and propagate it: planting, soil, care, harvesting', 4, true)}
+          </div>
+        ))}
+
+        {/* ---------- 6. additional information (subtitle + explanation) ---------- */}
+        {card('extra', Info, 'Additional information', 'Optional. Add any other topic worth sharing: a subtitle, then a paragraph that explains it.', 5, (
+          <>
+            {sections.map((s, i) => (
+              <div className="extra-card" key={s.key}>
+                <div className={field(`sec-title-${s.key}`)}>
+                  <label htmlFor={`x-title-${s.key}`}>Subtitle</label>
+                  <input id={`x-title-${s.key}`} type="text" value={s.title} placeholder="e.g. Cultural significance"
+                    onChange={(e) => updateSection(s.key, 'title', e.target.value)} />
+                  {errors[`sec-title-${s.key}`] && <span className="err-text">{errors[`sec-title-${s.key}`]}</span>}
+                </div>
+                <div className={field(`sec-body-${s.key}`)}>
+                  <label htmlFor={`x-body-${s.key}`}>Explanation</label>
+                  <textarea id={`x-body-${s.key}`} rows={4} value={s.body} placeholder="Write the explanation here"
+                    onChange={(e) => updateSection(s.key, 'body', e.target.value)} />
+                  {errors[`sec-body-${s.key}`] && <span className="err-text">{errors[`sec-body-${s.key}`]}</span>}
+                </div>
+                <button type="button" className="icon-remove" aria-label={`Remove additional section ${i + 1}`}
+                  onClick={() => removeSection(s.key)}>
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
+            <div className="ef-add-row">
+              <button type="button" className="text-btn" onClick={addSection}><Plus size={16} /> Add a section</button>
+            </div>
+          </>
+        ))}
       </div>
 
-      {/* action bar: sits after the last field, so it never covers anything */}
-      <div className="form-actions">
-        <button type="button" className="cancel-btn" disabled={saving}
-          onClick={() => navigate(isEdit ? `/plants/${id}` : '/manage')}>
-          Cancel
-        </button>
-        {status === 'draft' ? (
-          <>
-            <button type="button" className="pill-btn secondary" disabled={saving} onClick={() => save('draft')}>
-              {saving ? 'Saving…' : 'Save draft'}
-            </button>
+      {/* action bar: stays at the bottom while scrolling, and sits after the last card at the end */}
+      <div className="form-actions" ref={actionsRef}>
+        {isEdit && (
+          <button type="button" className="pill-btn ghost" disabled={saving}
+            onClick={() => navigate(`/plants/${id}`, { state: { fromEdit: true } })}>
+            View Mode
+          </button>
+        )}
+        {status === 'draft' && (
+          <button type="button" className="pill-btn secondary" disabled={saving} onClick={() => save('draft')}>
+            {saving ? 'Saving…' : 'Save draft'}
+          </button>
+        )}
+        <div className="form-actions-primary">
+          {isEdit && <StatusBadge status={status} />}
+          {status === 'draft' ? (
             <button type="button" className="pill-btn" disabled={saving} onClick={() => save('pending')}>
               Submit for verification
             </button>
-          </>
-        ) : (
-          <button type="button" className="pill-btn" disabled={saving} onClick={() => save(status)}>
-            {saving ? 'Saving…' : 'Save changes'}
-          </button>
-        )}
+          ) : (
+            <button type="button" className="pill-btn" disabled={saving} onClick={() => save(status)}>
+              {saving ? 'Saving…' : 'Save changes'}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

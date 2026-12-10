@@ -1,4 +1,3 @@
-
 .app-shell {
   position: relative;
   display: flex;
@@ -181,6 +180,26 @@ form.search-box { margin: 0; }
   cursor: pointer;
 }
 
+/* clear (x) button inside the search bar, shown only while there is text */
+.topbar .search-box .search-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #5f6b5f;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.topbar .search-box .search-clear:hover { background: rgba(0, 0, 0, 0.08); color: #14251a; }
+.topbar .search-box .search-clear:focus-visible { outline: 2px solid #2f6b3d; outline-offset: 1px; }
+
 .icon-btn {
   background: none;
   border: none;
@@ -232,6 +251,9 @@ form.search-box { margin: 0; }
   word-break: break-all;
 }
 .dropdown-panel .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 8px;
   border-radius: 6px;
   cursor: pointer;
@@ -254,7 +276,7 @@ form.search-box { margin: 0; }
 .welcome {
   margin: 0 0 40px;
   font-family: var(--font-serif);
-  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  font-size: clamp(1.3rem, 2.5vw, 2.2rem);
   font-weight: 700;
   color: #c8e363;
 }
@@ -486,3 +508,445 @@ form.search-box { margin: 0; }
   overflow-wrap: anywhere;
 }
 .notif-time { font-size: 0.75rem; color: #5f6b5f; }
+.notif-actions { display: flex; align-items: center; gap: 12px; }
+.notif-markall.notif-deleteall { color: #a12a2a; }
+/* delete (x) button on each notification: sits at the top right of its row */
+.notif-list li { position: relative; }
+.notif-list li .notif-item { padding-right: 42px; }
+.notif-delete {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #5f6b5f;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.notif-delete:hover { background: rgba(161, 42, 42, 0.12); color: #a12a2a; }
+.notif-delete:focus-visible { outline: 2px solid #2f6b3d; outline-offset: 1px; }
+
+
+/* =====================================================================
+   MODERN LAYER (breadcrumb, shine-sweep skeletons, motion)
+   Everything below overrides / extends the rules above.
+   ===================================================================== */
+
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sk-base: rgba(240, 250, 230, 0.09);   /* skeleton colour on the dark background */
+  --sk-shine: rgba(255, 255, 255, 0.2);
+}
+
+@keyframes fadeUp   { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn    { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes crumbIn  { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@keyframes shine    { to { transform: translateX(100%); } }
+
+/* ---------- breadcrumb (replaces the old page title) ---------- */
+.breadcrumb { flex-shrink: 0; min-width: 0; }
+.breadcrumb ol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.breadcrumb li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.breadcrumb a {
+  position: relative;
+  color: rgba(255, 210, 77, 0.62);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.breadcrumb a::after {            /* underline grows in from the left on hover */
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -3px;
+  height: 2px;
+  border-radius: 2px;
+  background: #ffd24d;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-out);
+}
+.breadcrumb a:hover { color: #ffd24d; }
+.breadcrumb a:hover::after { transform: scaleX(1); }
+.breadcrumb a:focus-visible { outline: 2px solid #ffd24d; outline-offset: 4px; border-radius: 4px; }
+.breadcrumb .crumb-sep { flex-shrink: 0; color: rgba(255, 210, 77, 0.4); }
+.breadcrumb .crumb-current {
+  color: #ffd24d;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: crumbIn 0.35s var(--ease-out) backwards;
+}
+
+@media (max-width: 1100px) {
+  .breadcrumb ol { font-size: 0.9rem; }
+}
+@media (max-width: 800px) {
+  /* phones: the breadcrumb drops to its own row under the search bar */
+  .topbar { flex-wrap: wrap; row-gap: 8px; }
+  .breadcrumb { order: 5; flex: 0 0 100%; overflow-x: auto; scrollbar-width: none; }
+  .breadcrumb ol { font-size: 0.8rem; }
+}
+
+/* ---------- page entrance ---------- */
+.page-enter { animation: fadeUp 0.45s var(--ease-out) backwards; }
+.topbar { transition: margin 0.3s var(--ease-out); }
+.sidebar-backdrop { animation: fadeIn 0.25s ease; }
+
+/* ---------- top bar ---------- */
+.topbar .search-box {
+  height: 44px;
+  border-color: #c8e363;
+  box-shadow: 0 0 0 0 rgba(200, 227, 99, 0);
+  transition: box-shadow 0.25s ease, background 0.25s ease;
+}
+.topbar .search-box:focus-within {
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(200, 227, 99, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.dropdown-panel { transform-origin: top right; animation: popIn 0.18s var(--ease-out); }
+
+/* bell: rings briefly every few seconds while something is unread */
+@keyframes bellRing {
+  0%, 84%, 100% { transform: rotate(0); }
+  87% { transform: rotate(14deg); }
+  90% { transform: rotate(-12deg); }
+  93% { transform: rotate(7deg); }
+  96% { transform: rotate(-4deg); }
+}
+@keyframes badgePulse {
+  0%   { box-shadow: 0 0 0 0 rgba(224, 0, 0, 0.55); }
+  70%  { box-shadow: 0 0 0 8px rgba(224, 0, 0, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(224, 0, 0, 0); }
+}
+.icon-btn.has-unread > svg:first-child { transform-origin: 50% 0; animation: bellRing 4s ease-in-out infinite; }
+.notif-badge { animation: badgePulse 2s ease-out infinite; }
+.avatar-btn { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.avatar-btn:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(200, 227, 99, 0.6); }
+
+/* ---------- sidebar ---------- */
+.nav-item svg { transition: transform 0.25s var(--ease-out); }
+.nav-item:hover svg { transform: translateY(-2px) scale(1.1); }
+.nav-item.active { box-shadow: inset 0 0 28px rgba(155, 191, 63, 0.14); }
+
+/* ---------- welcome ---------- */
+@keyframes leafSway {
+  0%, 100% { transform: rotate(-6deg); }
+  50%      { transform: rotate(8deg); }
+}
+.welcome {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  animation: fadeUp 0.6s var(--ease-out) backwards;
+}
+.welcome-leaf {
+  flex-shrink: 0;
+  stroke: #c8e363;
+  fill: #c8e363;
+  transform-origin: 20% 90%;
+  filter: drop-shadow(0 2px 8px rgba(200, 227, 99, 0.45));
+  animation: leafSway 5s ease-in-out infinite;
+}
+
+/* ---------- specimen of the day ---------- */
+.specimen-tab { animation: fadeUp 0.45s var(--ease-out) backwards; }
+.specimen-card {
+  overflow: hidden;
+  animation: specimenIn 0.6s var(--ease-out) backwards;   /* "backwards" so hover transforms still work afterwards */
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease;
+}
+.specimen-card.clickable:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+.specimen-card::after {           /* one shine sweep across the card on hover */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.45) 50%, transparent 62%);
+  transform: translateX(-130%);
+}
+.specimen-card:hover::after { transform: translateX(130%); transition: transform 0.9s ease; }
+.specimen-photo img { transition: transform 0.9s var(--ease-out); }
+.specimen-card:hover .specimen-photo img { transform: scale(1.06); }
+
+/* tags (phylum, class, order, family, ecological zone): one tidy wrapping row, same pill style as the results page */
+.specimen-info .tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: auto 0 0;
+  padding: 16px 0 0;
+}
+.specimen-info .tag {
+  max-width: 100%;
+  padding: 6px 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.specimen-info .tag:hover { transform: translateY(-2px); background: #d6ef7c; }
+
+/* ---------- carousel dots: the active one stretches into a pill ---------- */
+.dots button { transition: width 0.3s var(--ease-out), background 0.25s ease, border-radius 0.3s ease; }
+.dots button.active { width: 34px; border-radius: 999px; transform: none; }
+
+/* ---------- plant grids (dashboard + saved): staggered entrance, lift on hover ---------- */
+.section-head { animation: fadeUp 0.5s var(--ease-out) 0.1s backwards; }
+.plant-grid > * {
+  animation: fadeUp 0.5s var(--ease-out) backwards;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease;
+}
+.plant-grid > :nth-child(2) { animation-delay: 0.06s; }
+.plant-grid > :nth-child(3) { animation-delay: 0.12s; }
+.plant-grid > :nth-child(4) { animation-delay: 0.18s; }
+.plant-grid > :nth-child(5) { animation-delay: 0.24s; }
+.plant-grid > :nth-child(6) { animation-delay: 0.30s; }
+.plant-grid > :nth-child(7) { animation-delay: 0.36s; }
+.plant-grid > :nth-child(8) { animation-delay: 0.42s; }
+.plant-grid > :not(.skeleton-card):hover { transform: translateY(-6px); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4); }
+
+.result-card { animation: fadeUp 0.4s var(--ease-out) backwards; }
+
+/* ---------- loading skeletons with the shine sweep ---------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--sk-base);
+  border-radius: 10px;
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, var(--sk-shine) 50%, transparent 80%);
+  animation: shine 1.5s ease-in-out infinite;
+}
+
+/* on the light specimen card the skeleton is a soft green with a white shine */
+.specimen-card, .skeleton-tab {
+  --sk-base: #dce6d3;
+  --sk-shine: rgba(255, 255, 255, 0.85);
+}
+.skeleton-tab { background: none; }
+.skeleton-specimen::after { display: none; }       /* no hover sweep while loading */
+.skeleton-specimen .specimen-photo { border-radius: 10px; }
+.skeleton-title { height: 34px; width: 70%; margin: 6px 0 22px; border-radius: 8px; }
+.skeleton-line  { height: 14px; margin-bottom: 12px; border-radius: 7px; }
+.skeleton-tags  { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; padding-top: 18px; }
+.skeleton-pill  { width: 112px; height: 32px; border-radius: 999px; }
+
+.skeleton-card {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 18px;
+  overflow: hidden;
+  border: 2px solid rgba(214, 190, 120, 0.3);
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.skeleton-card .skeleton-photo { aspect-ratio: 16 / 10; border-radius: 0; }
+.skeleton-card .skeleton-line { margin: 0 16px; }
+
+/* ---------- round arrow button (e.g. "See all saved plants") ---------- */
+.section-head .circle-btn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0);
+  color: #fff;
+  line-height: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.25s var(--ease-out), background 0.2s ease, border-color 0.2s ease,
+              color 0.2s ease, box-shadow 0.25s ease;
+}
+.section-head .circle-btn svg {
+  display: block;
+  transition: transform 0.25s var(--ease-out);
+}
+.section-head .circle-btn:hover {
+  transform: scale(1.08);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: #c8e363;
+  color: #c8e363;
+  box-shadow: 0 0 0 5px rgba(200, 227, 99, 0.16);
+}
+.section-head .circle-btn:hover svg { transform: translateX(3px); }   /* the arrow nudges forward */
+.section-head .circle-btn:active { transform: scale(0.94); }
+.section-head .circle-btn:focus-visible { outline: 2px solid #fcc53a; outline-offset: 3px; }
+
+@media (max-width: 800px) {
+  .section-head .circle-btn { width: 36px; height: 36px; border-width: 1.5px; }
+  .section-head .circle-btn svg { width: 18px; height: 18px; }
+}
+
+/* ---------- reduced motion: keep things still ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- phones: smaller text so the specimen card fits ---------- */
+@media (max-width: 800px) {
+  .welcome { gap: 8px; margin-bottom: 24px; font-size: 1.3rem; }
+  .welcome-leaf { width: 26px; height: 26px; }
+
+  .specimen-tab { padding: 8px 20px 18px; font-size: 0.9rem; }
+  .specimen-card { gap: 14px; padding: 12px; border-radius: 14px; }
+  .specimen-info h2 { margin: 2px 0 8px; font-size: 1.1rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .specimen-info .bar { margin: 0 6px; }
+  .specimen-info p { font-size: 0.82rem; line-height: 1.5; -webkit-line-clamp: 4; line-clamp: 4; }
+  .specimen-info .tags { gap: 6px; padding-top: 12px; }
+  .specimen-info .tag { padding: 4px 10px; font-size: 0.66rem; }
+}
+
+
+/* =====================================================================
+   FIXES: narrow phones (search box overflow) + notification outro
+   ===================================================================== */
+
+/* An <input> will not shrink below its default width inside a flex row unless min-width is 0.
+   That is what pushed the search text out of its pill on narrow phones. */
+.topbar .search-box { min-width: 0; }
+.topbar .search-box input[type="text"] { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+
+/* very narrow phones: make everything in the top bar a little smaller so it all fits */
+@media (max-width: 480px) {
+  .app-shell .topbar,
+  .app-shell.nav-collapsed .topbar { margin: 0 10px 0 62px; gap: 8px; padding: 12px 0; }
+  .topbar .search-box { height: 40px; padding: 0 10px; gap: 6px; }
+  .topbar .search-box .search-submit svg { width: 17px; height: 17px; }
+  .topbar .search-box input[type="text"] { font-size: 0.85rem; }
+  .topbar .search-box .search-clear { width: 20px; height: 20px; }
+  .icon-btn { padding: 2px; }
+  .icon-btn > svg:first-child { width: 22px; height: 22px; }
+  .avatar-btn { width: 36px; height: 36px; font-size: 0.95rem; }
+  .dropdown-panel.notif-panel { width: min(360px, calc(100vw - 20px)); }
+}
+
+/* outro: clicking the bell (or the avatar) again fades and shrinks the open panel away */
+@keyframes popOut {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-6px) scale(0.97); }
+}
+.dropdown-panel.closing {
+  animation: popOut 0.16s ease-in forwards;
+  pointer-events: none;
+}
+
+/* a notification's unread highlight fades out when it is read */
+.notif-item { transition: background 0.25s ease; }
+.notif-dot { transition: background 0.25s ease; }
+
+
+/* =====================================================================
+   PHONES: compact layout (laptop styles above are untouched).
+   Kept at the very end so these win over the earlier phone rules.
+   ===================================================================== */
+@media (max-width: 800px) {
+  /* sidebar drawer + floating logo */
+  .sidebar { width: 84px; padding-top: 12px; }
+  .sidebar-toggle { width: 38px; height: 38px; margin-bottom: 12px; }
+  .sidebar-toggle .toggle-badge { width: 18px; height: 18px; right: -5px; bottom: -3px; }
+  .sidebar-toggle .toggle-badge svg { width: 11px; height: 11px; }
+  .sidebar.collapsed .sidebar-toggle { top: 8px; left: 10px; width: 38px; height: 38px; }
+  .nav-item { min-height: 50px; padding: 8px 4px; gap: 5px; border-left-width: 3px; font-size: 0.5rem; }
+  .nav-item svg { width: 19px; height: 19px; }
+  .nav-item.icon-only svg { width: 22px; height: 22px; }
+  .nav-label { max-width: 70px; }
+  .nav-item.active .nav-label { font-size: 0.56rem; }
+
+  /* top bar: thin search pill */
+  .app-shell .topbar,
+  .app-shell.nav-collapsed .topbar { margin: 0 10px 0 56px; gap: 8px; padding: 10px 0 8px; row-gap: 6px; }
+  .topbar .search-box { height: 34px; padding: 0 10px; gap: 6px; border-width: 1.5px; }
+  .topbar .search-box:focus-within { box-shadow: 0 0 0 3px rgba(200, 227, 99, 0.35), 0 4px 12px rgba(0, 0, 0, 0.3); }
+  .topbar .search-box .search-submit svg { width: 16px; height: 16px; }
+  .topbar .search-box input[type="text"] { font-size: 0.8rem; }
+  .topbar .search-box .search-clear { width: 20px; height: 20px; }
+  .topbar .search-box .search-clear svg { width: 14px; height: 14px; }
+  .icon-btn { padding: 2px; }
+  .icon-btn > svg:first-child { width: 20px; height: 20px; }
+  .notif-badge { top: -3px; right: -5px; min-width: 12px; height: 12px; font-size: 0.58rem; line-height: 12px; border-width: 1.5px; }
+  .avatar-btn { width: 32px; height: 32px; font-size: 0.85rem; }
+  .breadcrumb ol { font-size: 0.7rem; gap: 4px; }
+  .breadcrumb li { gap: 4px; }
+  .breadcrumb .crumb-sep { width: 12px; height: 12px; }
+
+  /* dropdowns */
+  .dropdown-panel { min-width: 170px; padding: 8px; margin-top: 6px; border-radius: 10px; }
+  .dropdown-email { font-size: 0.7rem; padding: 2px 6px 6px; }
+  .dropdown-panel .dropdown-item { padding: 7px 6px; font-size: 0.8rem; }
+  .dropdown-panel.notif-panel { width: min(320px, calc(100vw - 20px)); padding: 8px 0 4px; }
+  .notif-head { padding: 0 12px 8px; font-size: 0.8rem; }
+  .notif-markall { font-size: 0.72rem; }
+  .notif-list { max-height: 300px; }
+  .notif-item { padding: 9px 12px; gap: 8px; }
+  .notif-list li .notif-item { padding-right: 38px; }
+  .notif-title { font-size: 0.8rem; }
+  .notif-message { font-size: 0.75rem; line-height: 1.35; }
+  .notif-time { font-size: 0.68rem; }
+  .notif-delete { top: 6px; right: 8px; width: 24px; height: 24px; }
+
+  /* content */
+  .content-area { padding: 14px 12px 32px; }
+  .welcome { margin-bottom: 16px; font-size: 1.1rem; gap: 6px; }
+  .welcome-leaf { width: 22px; height: 22px; }
+  .specimen-tab { padding: 6px 16px 16px; font-size: 0.8rem; border-radius: 14px 14px 0 0; }
+  .specimen-card { gap: 10px; padding: 10px; margin-top: -10px; border-radius: 12px; }
+  .specimen-info h2 { margin: 0 0 6px; font-size: 1rem; }
+  .specimen-info p { font-size: 0.76rem; line-height: 1.45; }
+  .specimen-info .tags { gap: 5px; padding-top: 8px; }
+  .specimen-info .tag { padding: 3px 9px; font-size: 0.62rem; }
+  .dots { gap: 8px; margin-top: 18px; }
+  .dots button { width: 10px; height: 10px; }
+  .dots button.active { width: 24px; }
+  .apply-link { margin-top: 20px; }
+  .section-head .circle-btn { width: 30px; height: 30px; }
+  .section-head .circle-btn svg { width: 16px; height: 16px; }
+}
+
+@media (max-width: 480px) {
+  .app-shell .topbar,
+  .app-shell.nav-collapsed .topbar { margin: 0 8px 0 54px; gap: 6px; padding: 8px 0 6px; }
+  .topbar .search-box { height: 32px; padding: 0 9px; gap: 5px; }
+  .topbar .search-box input[type="text"] { font-size: 0.78rem; }
+  .avatar-btn { width: 30px; height: 30px; font-size: 0.8rem; }
+  .icon-btn > svg:first-child { width: 19px; height: 19px; }
+  .dropdown-panel.notif-panel { width: min(320px, calc(100vw - 16px)); }
+}
+
+/* lets the browser handle vertical scrolling while we handle horizontal swipes */
+.swipe-area { touch-action: pan-y; user-select: none; -webkit-user-select: none; }

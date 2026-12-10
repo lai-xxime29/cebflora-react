@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { STATUS_LABELS, MIN_DESCRIPTION, typeLabel, formatDate, isImagePath } from '../../lib/reportConstants';
 import { CONFIG } from '../adminConfig';
-import { useAdminUI } from '../ui';
+import { Skeleton, useAdminUI } from '../ui';
 
 const STATUS_CLASS = { pending: 'adm-st-pending', resolved: 'adm-st-approved', unresolved: 'adm-st-declined' };
 
@@ -130,7 +130,7 @@ export default function HelpSafetyDetail() {
     if (alive.current) setSaving(false);
   }
 
-  if (loading) return <p className="adm-lede">Loading report…</p>;
+  if (loading) return <Skeleton rows={5} />;
 
   if (loadError || !report) {
     return (
@@ -167,88 +167,91 @@ export default function HelpSafetyDetail() {
     <>
       <Link className="adm-back" to={listPath}>Back to reports</Link>
 
-      <div className="adm-card">
-        <h2>{typeLabel(report.report_type)}</h2>
-        <p className="adm-muted">
-          From {report.reporter_email || 'unknown reporter'} · {formatDate(report.created_at)} ·{' '}
-          <span className={`adm-st ${STATUS_CLASS[report.status] || ''}`}>{STATUS_LABELS[report.status] || report.status}</span>
-        </p>
+      <div className="adm-split adm-split-report">
+        <div className="adm-card">
+          <h2>{typeLabel(report.report_type)}</h2>
+          <p className="adm-muted">
+            From {report.reporter_email || 'unknown reporter'} · {formatDate(report.created_at)} ·{' '}
+            <span className={`adm-st ${STATUS_CLASS[report.status] || ''}`}>{STATUS_LABELS[report.status] || report.status}</span>
+          </p>
 
-        <span className="adm-label-h">Description</span>
-        <p className="adm-text-block">{report.description}</p>
+          <span className="adm-label-h">Description</span>
+          <p className="adm-text-block">{report.description}</p>
 
-        <span className="adm-label-h">Proof</span>
-        {!report.proof_path && <p className="adm-muted">No proof file was attached.</p>}
-        {report.proof_path && proofError && <div className="adm-error" role="alert">{proofError}</div>}
-        {report.proof_path && !proofError && !proofUrl && <p className="adm-muted">Loading proof file…</p>}
-        {report.proof_path && proofUrl && isImagePath(report.proof_path) && (
-          <a href={proofUrl} target="_blank" rel="noopener noreferrer">
-            <img className="adm-proof-img" src={proofUrl} alt="Proof attached to this report" />
-          </a>
-        )}
-        {report.proof_path && proofUrl && !isImagePath(report.proof_path) && (
-          <a className="adm-btn adm-btn-gold" href={proofUrl} target="_blank" rel="noopener noreferrer">Open proof file</a>
-        )}
-      </div>
+          <span className="adm-label-h">Proof</span>
+          {!report.proof_path && <p className="adm-muted">No proof file was attached.</p>}
+          {report.proof_path && proofError && <div className="adm-error" role="alert">{proofError}</div>}
+          {report.proof_path && !proofError && !proofUrl && <p className="adm-muted">Loading proof file…</p>}
+          {report.proof_path && proofUrl && isImagePath(report.proof_path) && (
+            <a href={proofUrl} target="_blank" rel="noopener noreferrer">
+              <img className="adm-proof-img" src={proofUrl} alt="Proof attached to this report" />
+            </a>
+          )}
+          {report.proof_path && proofUrl && !isImagePath(report.proof_path) && (
+            <a className="adm-btn adm-btn-gold" href={proofUrl} target="_blank" rel="noopener noreferrer">Open proof file</a>
+          )}
+        </div>
 
-      <div className="adm-card" style={{ marginTop: 18 }}>
-        {isPending ? (
-          <form onSubmit={submitDecision} noValidate>
-            <h2>Your decision</h2>
-            <span className="adm-label-h">Mark this report as</span>
-            <div className="adm-choice-row" role="radiogroup" aria-label="Decision">
-              <label className={`adm-choice${decision === 'resolved' ? ' on-resolved' : ''}`}>
-                <input
-                  type="radio"
-                  name="decision"
-                  value="resolved"
-                  checked={decision === 'resolved'}
-                  onChange={() => { setDecision('resolved'); setFormError(''); }}
-                  disabled={saving}
-                />
-                Resolved
-              </label>
-              <label className={`adm-choice${decision === 'unresolved' ? ' on-unresolved' : ''}`}>
-                <input
-                  type="radio"
-                  name="decision"
-                  value="unresolved"
-                  checked={decision === 'unresolved'}
-                  onChange={() => { setDecision('unresolved'); setFormError(''); }}
-                  disabled={saving}
-                />
-                Unresolved
-              </label>
-            </div>
+        <div className="adm-card">
+          {isPending ? (
+            <form onSubmit={submitDecision} noValidate>
+              <h2>Your decision</h2>
+              <span className="adm-label-h">Mark this report as</span>
+              <div className="adm-choice-row" role="radiogroup" aria-label="Decision">
+                <label className={`adm-choice${decision === 'resolved' ? ' on-resolved' : ''}`}>
+                  <input
+                    type="radio"
+                    name="decision"
+                    value="resolved"
+                    checked={decision === 'resolved'}
+                    onChange={() => { setDecision('resolved'); setFormError(''); }}
+                    disabled={saving}
+                  />
+                  Resolved
+                </label>
+                <label className={`adm-choice${decision === 'unresolved' ? ' on-unresolved' : ''}`}>
+                  <input
+                    type="radio"
+                    name="decision"
+                    value="unresolved"
+                    checked={decision === 'unresolved'}
+                    onChange={() => { setDecision('unresolved'); setFormError(''); }}
+                    disabled={saving}
+                  />
+                  Unresolved
+                </label>
+              </div>
 
-            <label className="adm-label-h" htmlFor="adm-reason">Reason for the user</label>
-            <textarea
-              id="adm-reason"
-              className="adm-textarea"
-              rows={4}
-              value={reason}
-              onChange={(e) => { setReason(e.target.value); setFormError(''); }}
-              placeholder="Explain what was done, or why the report couldn’t be resolved. The user will see this in their notification."
-              disabled={saving}
-            />
+              <label className="adm-label-h" htmlFor="adm-reason">Reason for the user</label>
+              <textarea
+                id="adm-reason"
+                className="adm-textarea"
+                rows={5}
+                value={reason}
+                onChange={(e) => { setReason(e.target.value); setFormError(''); }}
+                placeholder="Explain what was done, or why the report couldn’t be resolved. The user will see this in their notification."
+                disabled={saving}
+              />
+              <p className="adm-muted" style={{ margin: '6px 0 0' }}><small>At least {MIN_DESCRIPTION} characters ({reason.trim().length} so far). The user is notified when you send this.</small></p>
 
-            {formError && <div className="adm-error" role="alert">{formError}</div>}
+              {formError && <div className="adm-error" role="alert">{formError}</div>}
 
-            <div className="adm-actions">
-              <button type="submit" className="adm-btn adm-btn-gold" disabled={saving}>
-                {saving ? 'Sending…' : 'Send decision'}
-              </button>
-              <Link className="adm-btn" to={listPath}>Cancel</Link>
-            </div>
-          </form>
-        ) : (
-          <>
-            <h2>Decision</h2>
-            <span className="adm-label-h">Admin’s reason</span>
-            <p className="adm-text-block">{report.admin_reason}</p>
-            {report.reviewed_at && <p className="adm-muted">Decided {formatDate(report.reviewed_at)}</p>}
-          </>
-        )}
+              <div className="adm-actions">
+                <button type="submit" className="adm-btn adm-btn-gold" disabled={saving}>
+                  {saving ? 'Sending…' : 'Send decision'}
+                </button>
+                <Link className="adm-btn" to={listPath}>Cancel</Link>
+              </div>
+            </form>
+          ) : (
+            <>
+              <h2>Decision</h2>
+              <span className="adm-label-h">Admin’s reason</span>
+              <p className="adm-text-block">{report.admin_reason}</p>
+              {report.reviewed_at && <p className="adm-muted">Decided {formatDate(report.reviewed_at)}</p>}
+            </>
+          )}
+        </div>
       </div>
     </>
   );

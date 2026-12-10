@@ -6,9 +6,6 @@ export default function Footer() {
   return (
     <footer>
       <div className="footer-col">
-        <Brand />
-      </div>
-      <div className="footer-col">
         <h4>Platform</h4>
         <Link to="/taxonomy">Search &amp; browse</Link>
         <Link to="/identify">Learn &amp; identify</Link>

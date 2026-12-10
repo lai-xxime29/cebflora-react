@@ -1,13 +1,39 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Search } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import useBookmarks from '../lib/useBookmarks';
 import PlantCard from '../components/PlantCard';
+import FilterSelect from '../components/FilterSelect';
 import { displayName } from '../lib/plants';
-import { BROWSE_FIELDS, plural, rankByKey, valueLabel } from '../lib/taxonomy';
+import { BROWSE_FIELDS, distinctOptions, plural, rankByKey, valueLabel } from '../lib/taxonomy';
+import { pickDefinition } from '../lib/taxonomyDefinitions';
 import '../styles/taxonomy.css';
-import '../styles/taxonomy-ui.css';
+
+// Shine-sweep placeholder card shown while the specimens load
+function SkeletonCard() {
+  return (
+    <div className="tx-skel-card">
+      <div className="tx-sk tx-sk-photo" />
+      <div className="tx-sk tx-sk-line w90" />
+      <div className="tx-sk tx-sk-line w60" />
+      <div className="tx-sk tx-sk-line w40" />
+    </div>
+  );
+}
+
+function TaxonSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <div className="tx-toolbar">
+        <div className="tx-sk tx-sk-dark tx-sk-search" />
+      </div>
+      <div className="tx-grid">
+        {[0, 1, 2, 3, 4, 5].map((n) => <SkeletonCard key={n} />)}
+      </div>
+    </div>
+  );
+}
 
 // Works with either address style:
 //   /taxonomy?rank=family&value=Arecaceae   (what Browse Taxonomy opens)
@@ -28,6 +54,8 @@ export default function TaxonPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
+  const [order, setOrder] = useState('az'); // az | za (by name)
+  const [options, setOptions] = useState([]); // every group of this rank, for the switcher
 
   useEffect(() => {
     if (!rank) return undefined;
@@ -50,25 +78,67 @@ export default function TaxonPage() {
       setLoading(false);
     });
 
-    // The paragraph under the title. If this fails (or has no text) we just skip it.
+    // The definition under the title: taxonomy_definitions first, then the older taxa table.
+    // If both fail (or have no text) we just skip it.
     if (value) {
-      supabase.from('taxa').select('description').eq('rank', rank.key).eq('name', value).maybeSingle()
-        .then(({ data }) => { if (!cancelled) setDescription(data?.description ?? ''); });
+      (async () => {
+        let text = '';
+        const defs = await supabase.from('taxonomy_definitions')
+          .select('rank, name, definition')
+          .eq('name', value);
+        text = pickDefinition(defs.data, rank, value);
+        if (!text) {
+          const old = await supabase.from('taxa').select('description')
+            .eq('rank', rank.key).eq('name', value).maybeSingle();
+          text = old.data?.description ?? '';
+        }
+        if (!cancelled) setDescription(text);
+      })();
     }
 
     return () => { cancelled = true; };
   }, [rank, value]);
 
+  // the other groups under this rank (all families, all zones...), so you can switch without going back
+  useEffect(() => {
+    if (!rank) return undefined;
+    let cancelled = false;
+    supabase.from('plants')
+      .select(BROWSE_FIELDS)
+      .eq('status', 'published')
+      .order('scientific_name')
+      .limit(1000)
+      .then(({ data }) => { if (!cancelled) setOptions(distinctOptions(data ?? [], rank)); });
+    return () => { cancelled = true; };
+  }, [rank]);
+
   // search box inside the group: matches names and the taxonomy tags shown on the cards
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    if (!q) return plants;
-    return plants.filter((p) => [
-      displayName(p), p.scientific_name, p.phylum, p.class_name, p.order_name, p.family, p.genus, p.ecological_zone,
-    ].filter(Boolean).join(' ').toLowerCase().includes(q));
-  }, [plants, filter]);
+    const list = q
+      ? plants.filter((p) => [
+        displayName(p), p.scientific_name, p.phylum, p.class_name, p.order_name, p.family, p.genus, p.ecological_zone,
+      ].filter(Boolean).join(' ').toLowerCase().includes(q))
+      : [...plants];
+
+    // alphabetical by the name shown on the card (scientific name breaks ties)
+    const name = (p) => String(displayName(p) ?? '');
+    const byName = (a, b) => (
+      name(a).localeCompare(name(b), undefined, { sensitivity: 'base' })
+      || String(a.scientific_name ?? '').localeCompare(String(b.scientific_name ?? ''), undefined, { sensitivity: 'base' })
+    );
+    list.sort(order === 'za' ? (a, b) => byName(b, a) : byName);
+    return list;
+  }, [plants, filter, order]);
 
   const goBack = () => navigate('/taxonomy');
+
+  // picking another group opens its taxon page; picking "All" lists every plant by this rank
+  const switchTo = (next) => {
+    const qs = new URLSearchParams({ rank: rank.key });
+    if (next) qs.set('value', next);
+    navigate(`/taxonomy?${qs.toString()}`);
+  };
 
   if (!rank) {
     return (
@@ -89,21 +159,41 @@ export default function TaxonPage() {
   return (
     <div className="tx-page">
       <header className="tx-taxon-head">
-        <button type="button" className="tx-btn tx-btn-ghost tx-btn-small" onClick={goBack}>
-          <ArrowLeft size={18} aria-hidden="true" /> Browse Taxonomy
-        </button>
+        <nav className="tx-crumbs" aria-label="Breadcrumb">
+          <button type="button" className="tx-crumb-link" onClick={goBack}>
+            <ArrowLeft size={16} aria-hidden="true" /> Browse Taxonomy
+          </button>
+          <ChevronRight size={14} aria-hidden="true" />
+          <span aria-current="page">{rank.label}</span>
+        </nav>
         <p className="tx-eyebrow">{value ? rank.label : `Every specimen · by ${rank.label.toLowerCase()}`}</p>
         <div className="tx-title-row">
           <h1 className="tx-title">{title}</h1>
           {!loading && !error && <span className="tx-chip">{count}</span>}
+          {loading && !error && <span className="tx-sk tx-sk-dark tx-sk-chip" aria-hidden="true" />}
         </div>
         {description && <p className="tx-description">{description}</p>}
+        {options.length > 1 && (
+          <div className="tx-switch">
+            <FilterSelect
+              label={`Switch ${rank.label.toLowerCase()}`}
+              value={value}
+              onChange={switchTo}
+              options={options}
+              allLabel={rank.all}
+              searchPlaceholder={rank.search}
+            />
+          </div>
+        )}
       </header>
 
       {error && <p className="tx-alert" role="alert">{error}</p>}
 
       {loading ? (
-        <p className="tx-note">Loading…</p>
+        <>
+          <p className="tx-note" role="status">Loading…</p>
+          <TaxonSkeleton />
+        </>
       ) : plants.length === 0 && !error ? (
         <div className="tx-empty">No published specimens here yet.</div>
       ) : plants.length > 0 && (
@@ -124,6 +214,13 @@ export default function TaxonPage() {
                 Showing {shown.length} of {plants.length}
               </p>
             )}
+            <label className="tx-sort">
+              <span>Sort by</span>
+              <select value={order} onChange={(e) => setOrder(e.target.value)}>
+                <option value="az">Name: A to Z</option>
+                <option value="za">Name: Z to A</option>
+              </select>
+            </label>
           </div>
 
           {shown.length === 0 ? (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Tag, GitBranch, Leaf, Layers, Gamepad2, Play, RotateCcw, Timer, Flame, Trophy, Check, X,
   ChevronLeft, ChevronRight, Sparkles, Target,
@@ -83,7 +84,10 @@ function useCountUp(target, duration = 900) {
   return value;
 }
 
+const CONFETTI_LIFETIME_MS = 6000;   // longest piece: 0.8s delay + 4.4s fall, plus a little spare
+
 function Confetti() {
+  const [alive, setAlive] = useState(true);
   const pieces = useMemo(() => Array.from({ length: 42 }, (_, i) => ({
     key: i,
     style: {
@@ -94,7 +98,21 @@ function Confetti() {
       '--spin': `${360 + Math.floor(Math.random() * 540)}deg`,
     },
   })), []);
-  return <div className="confetti" aria-hidden="true">{pieces.map((p) => <i key={p.key} style={p.style} />)}</div>;
+
+  // remove the pieces once they have fallen, so none can be left stranded on screen
+  useEffect(() => {
+    const id = setTimeout(() => setAlive(false), CONFETTI_LIFETIME_MS);
+    return () => clearTimeout(id);
+  }, []);
+
+  if (!alive || typeof document === 'undefined') return null;
+
+  // Rendered into <body> so a transformed or filtered ancestor (common on mobile layouts)
+  // cannot turn position: fixed into "positioned inside the page" and strand the pieces.
+  return createPortal(
+    <div className="confetti" aria-hidden="true">{pieces.map((p) => <i key={p.key} style={p.style} />)}</div>,
+    document.body,
+  );
 }
 
 // ---------- flashcards ----------
@@ -573,7 +591,7 @@ export default function Quiz() {
     <div className="quiz">
       <header className="quiz-hero">
         <h1>Taxonomy Quiz</h1>
-        <p>Test what you know about the plants in the CebFlora catalogue. Questions are picked at random from the published records.</p>
+        <p>Test what you know about the plants in the CebFlora catalogue.</p>
         <span className="hero-chip">
           <Sparkles size={16} aria-hidden="true" />
           {loadState === 'ready'

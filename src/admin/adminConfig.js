@@ -19,7 +19,7 @@ export const SCHEMA = {
              affiliation: 'affiliation', submitted: 'submitted_at', reviewedBy: 'reviewed_by', reviewedAt: 'reviewed_at' },
   records: { table: 'plants', id: 'id', sci: 'scientific_name', family: 'family', genus: 'genus',
              local: 'local_name', zone: 'ecological_zone', status: 'status', publisher: 'created_by', updated: 'updated_at' },
-  views:   { table: 'curator_profile_views', curator: 'curator_id', viewer: 'viewer_id', at: 'viewed_at' },
+  views:   { table: 'profile_view_log', curator: 'curator_id', viewer: 'viewer_id', at: 'viewed_at' },
   // Optional. If this table does not exist yet, the activity lists simply skip it (see supabase-admin-dashboard.sql).
   activity: { table: 'activity_log', user: 'user_id', action: 'action', at: 'created_at' }
 };

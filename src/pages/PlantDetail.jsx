@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Bookmark, Maximize2, X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
@@ -8,11 +8,38 @@ import StatusBadge from '../components/StatusBadge';
 import { cap, displayName, isWebUrl, linksOf, monthYear, photosOf } from '../lib/plants';
 import '../styles/style.css';
 import '../styles/plants.css';
+
 function Section({ title, children }) {
   return (
     <>
       <h4 className="label">{title}</h4>
       <p className={children ? 'prose' : 'empty-text'}>{children || 'Not provided yet.'}</p>
+    </>
+  );
+}
+
+// A photo with a shine sweep that runs until the image has finished loading, then the photo fades in.
+// The parent must be position: relative with overflow hidden (.gallery-main and .thumb are).
+function PhotoImg({ src, alt }) {
+  const [loaded, setLoaded] = useState(false);
+  const ref = useRef(null);
+
+  // a cached image can already be complete before React attaches onLoad
+  useEffect(() => {
+    if (ref.current && ref.current.complete) setLoaded(true);
+  }, []);
+
+  return (
+    <>
+      {!loaded && <span className="photo-shine" aria-hidden="true" />}
+      <img
+        ref={ref}
+        src={src}
+        alt={alt}
+        className={`photo-img${loaded ? ' loaded' : ''}`}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+      />
     </>
   );
 }
@@ -26,9 +53,74 @@ function Fact({ label, value }) {
   );
 }
 
+// A heading bar plus a few shimmering lines, used by the loading screen below.
+function SkBlock({ lines = 4 }) {
+  return (
+    <div className="sk-block">
+      <div className="skeleton skeleton-label" />
+      {Array.from({ length: lines }, (_, i) => (
+        <div key={i} className={`skeleton skeleton-line${i === lines - 1 ? ' short' : ''}`} />
+      ))}
+    </div>
+  );
+}
+
+// Loading sweep: same three-column layout as the real page, so nothing jumps when the data arrives.
+function DetailSkeleton() {
+  return (
+    <div className="sk-scope" role="status" aria-busy="true" aria-label="Loading plant">
+      <div className="detail-bar">
+        <div className="skeleton skeleton-circle" />
+        <div className="skeleton skeleton-pill" />
+      </div>
+
+      <div className="detail detail-loading">
+        {/* left column */}
+        <div className="col-left">
+          <div className="sk-head">
+            <div className="skeleton skeleton-title" />
+            <div className="skeleton skeleton-line" />
+          </div>
+          <SkBlock lines={4} />
+          <SkBlock lines={3} />
+          <SkBlock lines={4} />
+        </div>
+
+        {/* center column */}
+        <div className="col-center">
+          <div className="skeleton skeleton-photo" />
+          <div className="sk-thumbs">
+            <div className="skeleton skeleton-thumb" />
+            <div className="skeleton skeleton-thumb" />
+          </div>
+          <div className="sk-pair">
+            <div className="skeleton skeleton-card-tall" />
+            <div className="skeleton skeleton-card-tall" />
+          </div>
+          <SkBlock lines={2} />
+        </div>
+
+        {/* right column */}
+        <div className="col-right">
+          <SkBlock lines={5} />
+          <SkBlock lines={4} />
+          <SkBlock lines={4} />
+          <div className="sk-block">
+            <div className="skeleton skeleton-label" />
+            <div className="sk-tax">
+              {Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton skeleton-line" />)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function PlantDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { state: navState } = useLocation();
   const { profile } = useAuth();
   const { ids: savedIds, toggle } = useBookmarks();
 
@@ -42,7 +134,7 @@ export default function PlantDetail() {
     setViewing(null);
 
     supabase.from('plants')
-      .select('*, plant_media(*), verifier:profiles!plants_verified_by_fkey(full_name)')
+      .select('*, plant_media(*)')
       .eq('id', id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -76,7 +168,7 @@ export default function PlantDetail() {
     };
   }, [viewing]);
 
-  if (state === 'loading') return <p className="muted-note">Loading…</p>;
+  if (state === 'loading') return <DetailSkeleton />;
 
   if (state !== 'ready') {
     return (
@@ -102,15 +194,14 @@ export default function PlantDetail() {
     .filter((x) => x && x.title && x.body);
 
   const isOwner = plant.created_by === profile.id;
-  const canEdit = isOwner || profile.role === 'admin';
+  // "Edit Mode" only appears when you got here from Manage Plants > Plant Edit > "View Mode".
+  // Opening the plant from anywhere else (dashboard, search, saved...) shows the bookmark instead.
+  const cameFromEdit = Boolean(navState?.fromEdit);
+  const canEdit = cameFromEdit && (isOwner || profile.role === 'admin');
 
   return (
     <>
-      <div className="detail-bar">
-        <button type="button" className="circle-btn" aria-label="Go back" onClick={() => navigate(-1)}>
-          <ArrowLeft size={22} />
-        </button>
-
+      <div className="detail-bar detail-bar-float">
         <div className="detail-bar-right">
           {plant.status !== 'published' && <StatusBadge status={plant.status} />}
           {canEdit ? (
@@ -151,7 +242,7 @@ export default function PlantDetail() {
               aria-label="Maximize photo"
               onClick={() => setViewing(0)}
             >
-              <img src={mainPhoto.url} alt={displayName(plant)} />
+              <PhotoImg key={mainPhoto.url} src={mainPhoto.url} alt={displayName(plant)} />
               <span className="zoom-hint"><Maximize2 size={16} /></span>
             </button>
           ) : (
@@ -162,12 +253,12 @@ export default function PlantDetail() {
             <div className="gallery-thumbs">
               {thumbs.map((t) => (
                 <button key={t.id ?? t.url} type="button" className="thumb" aria-label={`Maximize photo ${t.i + 1}`} onClick={() => setViewing(t.i)}>
-                  <img src={t.url} alt={`${displayName(plant)} photo ${t.i + 1}`} />
+                  <PhotoImg key={t.url} src={t.url} alt={`${displayName(plant)} photo ${t.i + 1}`} />
                 </button>
               ))}
             </div>
           )}
-          {photos.length > 0 && <p className="caption">Herbarium reference photos</p>}
+          {photos.length > 0 && <p className="caption">Reference photos</p>}
 
           <div className="info-pair">
             <div className="info-card"><span>Ecological zone</span><strong>{cap(plant.ecological_zone)}</strong></div>
@@ -190,9 +281,8 @@ export default function PlantDetail() {
             </>
           )}
 
-          <div className="meta-row">
+          <div className="meta-row two">
             <Fact label="Collected" value={monthYear(plant.collected_on)} />
-            <Fact label="Verified by" value={plant.verifier?.full_name} />
             <Fact label="Source" value={plant.source} />
           </div>
         </div>

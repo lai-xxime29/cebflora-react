@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient'; // adjust path to your Supabase client
 import {
   REPORT_TYPES,
@@ -127,7 +128,10 @@ export default function HelpSafetyModal({ open, onClose }) {
     } else if (trimmed.length > MAX_DESCRIPTION) {
       next.description = `The description is ${trimmed.length - MAX_DESCRIPTION} characters over the ${MAX_DESCRIPTION} limit.`;
     }
-    if (errors.file) next.file = errors.file;
+    // proof is required: keep the specific message from a rejected pick (wrong type / too big) if there is one
+    if (!file) {
+      next.file = errors.file || 'Attach proof (a PNG, JPG, WEBP or PDF file) so an admin can review your report.';
+    }
     return next;
   }
 
@@ -228,7 +232,7 @@ export default function HelpSafetyModal({ open, onClose }) {
             onClick={onClose}
             disabled={submitting}
           >
-            x
+            <X size={18} strokeWidth={2.25} aria-hidden="true" />
           </button>
         </header>
 
@@ -268,7 +272,7 @@ export default function HelpSafetyModal({ open, onClose }) {
               </p>
 
               <label className="hs-label" htmlFor="hs-type">
-                Report type
+                Report type <span className="hs-required" aria-hidden="true">*</span>
               </label>
               <select
                 id="hs-type"
@@ -280,6 +284,7 @@ export default function HelpSafetyModal({ open, onClose }) {
                 }}
                 disabled={submitting}
                 aria-invalid={Boolean(errors.reportType)}
+                aria-required="true"
               >
                 <option value="">Select a report type</option>
                 {REPORT_TYPES.map((t) => (
@@ -291,7 +296,7 @@ export default function HelpSafetyModal({ open, onClose }) {
               {errors.reportType && <p className="hs-error">{errors.reportType}</p>}
 
               <label className="hs-label" htmlFor="hs-description">
-                Description
+                Description <span className="hs-required" aria-hidden="true">*</span>
               </label>
               <textarea
                 id="hs-description"
@@ -305,6 +310,7 @@ export default function HelpSafetyModal({ open, onClose }) {
                 placeholder="What is wrong, and where did you see it? Include the plant name if it applies."
                 disabled={submitting}
                 aria-invalid={Boolean(errors.description)}
+                aria-required="true"
               />
               <div className="hs-counter">
                 {description.trim().length}/{MAX_DESCRIPTION}
@@ -312,7 +318,7 @@ export default function HelpSafetyModal({ open, onClose }) {
               {errors.description && <p className="hs-error">{errors.description}</p>}
 
               <label className="hs-label" htmlFor="hs-proof">
-                Proof <span className="hs-optional">(optional)</span>
+                Proof <span className="hs-required" aria-hidden="true">*</span>
               </label>
               <input
                 id="hs-proof"
@@ -322,6 +328,8 @@ export default function HelpSafetyModal({ open, onClose }) {
                 accept=".png,.jpg,.jpeg,.webp,.pdf"
                 onChange={handleFileChange}
                 disabled={submitting}
+                aria-required="true"
+                aria-invalid={Boolean(errors.file)}
               />
               <label
                 htmlFor="hs-proof"
@@ -337,7 +345,7 @@ export default function HelpSafetyModal({ open, onClose }) {
                 </button>
               )}
               {errors.file && <p className="hs-error">{errors.file}</p>}
-              <p className="hs-hint">PNG, JPG, WEBP or PDF, up to {MAX_FILE_MB} MB.</p>
+              <p className="hs-hint">Required. PNG, JPG, WEBP or PDF, up to {MAX_FILE_MB} MB.</p>
 
               {submitError && (
                 <p className="hs-error hs-error-block" role="alert">
@@ -380,7 +388,22 @@ export default function HelpSafetyModal({ open, onClose }) {
           {/* ---------- MY REPORTS: LIST ---------- */}
           {tab === 'mine' && !selected && (
             <div>
-              {loadingMine && <p className="hs-empty">Loading your reports...</p>}
+              {loadingMine && (
+                <div role="status" aria-live="polite">
+                  <span className="hs-sr">Loading your reports…</span>
+                  <ul className="hs-list" aria-hidden="true">
+                    {[0, 1, 2].map((i) => (
+                      <li key={i} className="hs-sk-row">
+                        <span className="hs-sk-main">
+                          <span className="hs-sk hs-sk-title" />
+                          <span className="hs-sk hs-sk-sub" />
+                        </span>
+                        <span className="hs-sk hs-sk-pill" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {!loadingMine && mineError && (
                 <div>
                   <p className="hs-error hs-error-block" role="alert">

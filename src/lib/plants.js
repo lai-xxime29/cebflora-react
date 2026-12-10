@@ -9,15 +9,16 @@ export const CONSERVATION = [
 
 export const STATUS = {
   draft:     { label: 'Draft',                 className: 'draft' },
-  pending:   { label: 'Awaiting verification', className: 'pending' },
+  pending:   { label: 'Pending',               className: 'pending' },
   published: { label: 'Published',             className: 'published' },
 };
 
 // What each query asks Supabase for (plant_media gives us the photos)
 export const CARD_FIELDS =
   'id, local_name, scientific_name, family, genus, ecological_zone, plant_media(url, media_type, created_at)';
-export const SPECIMEN_FIELDS =
-  'id, local_name, scientific_name, family, genus, ecological_zone, description, plant_media(url, media_type, created_at)';
+// '*' = every column of the plant, so the specimen card can show all its taxonomy
+// (phylum, class, order, family, genus) plus the ecological zone without naming columns that may not exist.
+export const SPECIMEN_FIELDS = '*, plant_media(url, media_type, created_at)';
 
 export const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 

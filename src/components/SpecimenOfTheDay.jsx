@@ -2,6 +2,27 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cap, displayName, photosOf } from '../lib/plants';
 
+// Pills shown under the description, in taxonomic order. `keys` lists the column names to try
+// (class and order are reserved words in SQL, so they are sometimes stored as class_name / order_name).
+const TAXON_TAGS = [
+  { label: 'Phylum', keys: ['phylum'] },
+  { label: 'Class', keys: ['class', 'class_name', 'taxon_class'] },
+  { label: 'Order', keys: ['order', 'order_name', 'taxon_order'] },
+  { label: 'Family', keys: ['family'] },
+  { label: 'Genus', keys: ['genus'] },
+  { label: 'Ecological zone', keys: ['ecological_zone'], format: cap },
+];
+
+// Only the ones this plant actually has, so there are never empty pills.
+function tagsOf(plant) {
+  return TAXON_TAGS.map(({ label, keys, format }) => {
+    const key = keys.find((k) => plant[k]);
+    if (!key) return null;
+    const text = String(plant[key]);
+    return { label, value: format ? format(text) : text };
+  }).filter(Boolean);
+}
+
 export default function SpecimenOfTheDay({ items }) {
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
@@ -17,6 +38,7 @@ export default function SpecimenOfTheDay({ items }) {
 
   const s = items[Math.min(index, items.length - 1)];
   const photo = photosOf(s)[0]?.url;
+  const tags = tagsOf(s);
 
   return (
     <section className="specimen">
@@ -42,11 +64,13 @@ export default function SpecimenOfTheDay({ items }) {
             <em className="sci-name">{s.scientific_name}</em>
           </h2>
           <p>{s.description || 'No description yet.'}</p>
-          <ul className="tags">
-            <li className="tag">{s.family}</li>
-            <li className="tag">{s.genus}</li>
-            <li className="tag">{cap(s.ecological_zone)}</li>
-          </ul>
+          {tags.length > 0 && (
+            <ul className="tags">
+              {tags.map((t) => (
+                <li className="tag" key={t.label} title={`${t.label}: ${t.value}`}>{t.value}</li>
+              ))}
+            </ul>
+          )}
         </div>
       </article>
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Search } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { cap, displayName, photosOf } from '../lib/plants';
 import { BROWSE_FIELDS, plural } from '../lib/taxonomy';
@@ -8,9 +8,27 @@ import { describeError } from '../lib/errors';
 import '../styles/taxonomy.css';
 
 const LIMIT = 50;
+const SKELETON_COUNT = 4;
 const SEARCH_COLUMNS = [
   'local_name', 'scientific_name', 'family', 'genus', 'order_name', 'class_name', 'phylum', 'ecological_zone',
 ];
+
+// characters that would break the filter text are turned into spaces
+const cleanTerm = (q) => q.replace(/[,()%*\\"]/g, ' ').replace(/\s+/g, ' ').trim();
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Wraps the part of `text` that matches the search term in <mark> so people can see why a plant matched
+function Highlight({ text, term }) {
+  if (text == null || text === '') return null;
+  const str = String(text);
+  if (!term) return <>{str}</>;
+  const parts = str.split(new RegExp(`(${escapeRegExp(term)})`, 'i'));
+  return (
+    <>
+      {parts.map((part, i) => (i % 2 === 1 ? <mark className="hl" key={i}>{part}</mark> : part))}
+    </>
+  );
+}
 
 // Landscape picture shown when a plant has no photo yet
 function PhotoPlaceholder() {
@@ -41,10 +59,30 @@ function PhotoPlaceholder() {
   );
 }
 
-function ResultCard({ plant }) {
+// Grey-green placeholder shown while results load
+function ResultSkeleton() {
+  return (
+    <div className="result-skel" aria-hidden="true">
+      <div className="sk sk-photo" />
+      <div className="sk-body">
+        <div className="sk sk-title" />
+        <div className="sk sk-sub" />
+        <div className="sk-tags">
+          <div className="sk sk-pill" />
+          <div className="sk sk-pill" />
+          <div className="sk sk-pill" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ResultCard({ plant, term, index }) {
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const photo = photosOf(plant)[0]?.url;
-  const open = () => navigate(`/plants/${plant.id}`);
+  // tell the layout where we came from so the breadcrumb reads Home > Search Results > Plant Information
+  const open = () => navigate(`/plants/${plant.id}`, { state: { from: 'search', backTo: pathname + search } });
   const tags = [plant.phylum, plant.class_name, plant.order_name, plant.family, cap(plant.ecological_zone)].filter(Boolean);
 
   return (
@@ -52,20 +90,23 @@ function ResultCard({ plant }) {
       className="result-card"
       role="link"
       tabIndex={0}
+      style={{ '--i': Math.min(index, 10) }}
       onClick={open}
       onKeyDown={(e) => { if (e.key === 'Enter') open(); }}
     >
       <div className={`result-photo${photo ? '' : ' empty'}`}>
-        {photo ? <img src={photo} alt={displayName(plant)} /> : <PhotoPlaceholder />}
+        {photo ? <img src={photo} alt={displayName(plant)} loading="lazy" /> : <PhotoPlaceholder />}
       </div>
       <div className="result-info">
-        <h2>{displayName(plant)}</h2>
-        <em>{plant.scientific_name}</em>
+        <h2><Highlight text={displayName(plant)} term={term} /></h2>
+        <em><Highlight text={plant.scientific_name} term={term} /></em>
         <ul className="tags">
-          {tags.map((t, i) => <li className="tag" key={`${t}-${i}`}>{t}</li>)}
+          {tags.map((t, i) => (
+            <li className="tag" key={`${t}-${i}`}><Highlight text={t} term={term} /></li>
+          ))}
         </ul>
       </div>
-      <ArrowRight className="result-arrow" size={36} aria-hidden="true" />
+      <ArrowRight className="result-arrow" size={24} aria-hidden="true" />
     </article>
   );
 }
@@ -73,6 +114,7 @@ function ResultCard({ plant }) {
 export default function SearchResults() {
   const [params] = useSearchParams();
   const q = (params.get('q') ?? '').trim();
+  const term = cleanTerm(q);
 
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(Boolean(q));
@@ -81,9 +123,8 @@ export default function SearchResults() {
   useEffect(() => {
     if (!q) { setResults([]); setError(''); setLoading(false); return undefined; }
 
-    // characters that would break the filter text are turned into spaces
-    const term = q.replace(/[,()%*\\"]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!term) {
+    const cleaned = cleanTerm(q);
+    if (!cleaned) {
       setResults([]);
       setLoading(false);
       setError(`“${q}” has only special characters in it. Search with letters or numbers, like a plant name.`);
@@ -94,7 +135,7 @@ export default function SearchResults() {
     setLoading(true);
     setError('');
 
-    const filter = SEARCH_COLUMNS.map((c) => `${c}.ilike.%${term}%`).join(',');
+    const filter = SEARCH_COLUMNS.map((c) => `${c}.ilike.%${cleaned}%`).join(',');
 
     (async () => {
       try {
@@ -128,7 +169,7 @@ export default function SearchResults() {
 
   return (
     <>
-      {loading && <h1 className="results-title">Searching…</h1>}
+      {loading && <h1 className="results-title" role="status">Searching…</h1>}
       {!loading && !error && (
         <h1 className="results-title">{plural(results.length, 'result')} for “{q}”</h1>
       )}
@@ -139,16 +180,28 @@ export default function SearchResults() {
         </>
       )}
 
-      {!loading && !error && results.length === 0 && (
-        <div className="result-empty">
-          No search results: no published plant matches “{q}” in its local name, scientific name, family,
-          genus, order, class, phylum or ecological zone. Check the spelling or try a local name instead.
+      {loading && (
+        <div className="results-list" aria-busy="true">
+          {Array.from({ length: SKELETON_COUNT }, (_, i) => <ResultSkeleton key={i} />)}
         </div>
       )}
 
-      {results.map((p) => <ResultCard key={p.id} plant={p} />)}
+      {!loading && !error && results.length === 0 && (
+        <div className="result-empty">
+          <Search size={30} aria-hidden="true" />
+          <p>
+            No published plant matches “{q}” in its local name, scientific name, family, genus, order, class, phylum or ecological zone. Check the spelling or try a local name instead.
+          </p>
+        </div>
+      )}
 
-      {results.length === LIMIT && (
+      {!loading && results.length > 0 && (
+        <div className="results-list">
+          {results.map((p, i) => <ResultCard key={p.id} plant={p} term={term} index={i} />)}
+        </div>
+      )}
+
+      {!loading && results.length === LIMIT && (
         <p className="muted-note">Showing the first {LIMIT} results. Try a more specific search.</p>
       )}
     </>
