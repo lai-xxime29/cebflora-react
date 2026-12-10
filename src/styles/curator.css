@@ -211,59 +211,70 @@
 
 /* ---------- mobile: compact layout ---------- */
 @media (max-width: 700px) {
-  .curator { gap: 10px; }
-  .cp-card { padding: 14px; border-radius: 16px; }
+  .curator { gap: 8px; }
+  .cp-card { padding: 10px 12px; border-radius: 14px; }
 
-  .cp-hero { gap: 14px; padding: 14px; }
-  .cp-top { gap: 12px; }
-  .cp-avatar { width: 58px; height: 58px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 4px 10px rgba(0, 0, 0, 0.16); }
-  .cp-name-row { gap: 8px; }
-  .cp-name-row h1 { font-size: 1.2rem; }
-  .cp-badge { width: 24px; height: 24px; }
-  .cp-subtitle { margin-top: 4px; font-size: 0.72rem; line-height: 1.4; }
-  .cp-contact-btn { margin-top: 0; padding: 6px 16px; border-width: 1.5px; font-size: 0.78rem; }
+  .cp-hero { gap: 10px; padding: 10px 12px; }
+  .cp-top { gap: 10px; }
+  .cp-avatar { width: 46px; height: 46px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 3px 8px rgba(0, 0, 0, 0.16); }
+  .cp-name-row { gap: 6px; }
+  .cp-name-row h1 { font-size: 1.02rem; }
+  .cp-badge { width: 20px; height: 20px; }
+  .cp-subtitle { margin-top: 2px; font-size: 0.64rem; line-height: 1.35; letter-spacing: 0.01em; }
+  .cp-contact-btn { margin-top: 0; padding: 4px 12px; border-width: 1.5px; font-size: 0.7rem; }
 
-  .cp-stats { gap: 6px 22px; padding: 0 2px; }
-  .cp-stat { gap: 8px; }
-  .cp-stat strong { font-size: 1.5rem; }
-  .cp-stat span { font-size: 0.85rem; }
+  .cp-stats { gap: 4px 16px; padding: 0 2px; }
+  .cp-stat { gap: 6px; }
+  .cp-stat strong { font-size: 1.2rem; }
+  .cp-stat span { font-size: 0.75rem; }
 
   /* Details: tabs become two side-by-side buttons above the content */
-  .cp-details { grid-template-columns: 1fr; border-radius: 12px; }
-  .cp-details-nav { padding: 12px; border-right: none; border-bottom: 2px solid var(--cp-divider); }
-  .cp-details-title { margin-bottom: 8px; padding: 0 2px; font-size: 1.1rem; }
-  .cp-tabs { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .cp-tab, .cp-tab:hover, .cp-tab.active { padding: 8px 10px; border-radius: 10px; font-size: 0.85rem; text-align: center; }
-  .cp-panel { padding: 14px; min-height: 0; }
-  .cp-panel-title { margin-bottom: 6px; font-size: 1.1rem; }
-  .cp-panel p { font-size: 0.88rem; line-height: 1.6; }
-  .cp-facts { gap: 12px; }
-  .cp-facts li { gap: 12px; font-size: 0.88rem; }
-  .cp-facts li > svg { width: 24px; height: 24px; }
+  .cp-details { grid-template-columns: 1fr; border-radius: 10px; }
+  .cp-details-nav { padding: 8px 10px; border-right: none; border-bottom: 2px solid var(--cp-divider); }
+  .cp-details-title { margin-bottom: 6px; padding: 0 2px; font-size: 0.95rem; }
+  .cp-tabs { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .cp-tab, .cp-tab:hover, .cp-tab.active { padding: 6px 8px; border-radius: 8px; font-size: 0.76rem; text-align: center; }
+  .cp-panel { padding: 10px 12px; min-height: 0; }
+  .cp-panel-title { margin-bottom: 4px; font-size: 0.95rem; }
+  .cp-panel p { font-size: 0.8rem; line-height: 1.5; }
+  .cp-facts { gap: 8px; }
+  .cp-facts li { gap: 10px; font-size: 0.8rem; }
+  .cp-facts li > svg { width: 20px; height: 20px; }
 
-  .cp-records { padding: 14px 10px 12px; }
-  .cp-records-head { padding: 0 6px; margin-bottom: 10px; }
-  .cp-card-title { font-size: 0.98rem; }
-  .cp-pill { padding: 4px 18px; font-size: 0.74rem; }
-  .cp-record { gap: 10px; padding: 8px 12px 8px 8px; }
+  .cp-records { padding: 10px 8px 10px; }
+  .cp-records-head { padding: 0 4px; margin-bottom: 8px; }
+  .cp-card-title { font-size: 0.88rem; }
+  .cp-pill { padding: 3px 14px; font-size: 0.66rem; }
+  .cp-record-list { gap: 6px; }
+  .cp-record { gap: 8px; padding: 6px 10px 6px 6px; border-radius: 12px; }
   .cp-record:hover { transform: none; }
-  .cp-thumb { width: 42px; height: 42px; }
-  .cp-record-text strong { font-size: 0.85rem; }
-  .cp-record-text span { font-size: 0.7rem; }
-  .cp-record-link { font-size: 0.75rem; }
+  .cp-thumb { width: 36px; height: 36px; border-radius: 6px; }
+  .cp-record-text strong { font-size: 0.78rem; }
+  .cp-record-text span { margin-top: 1px; font-size: 0.65rem; }
+  .cp-record-link { gap: 3px; font-size: 0.68rem; }
   .cp-hide-sm { display: none; }
-  .cp-see-all { margin-top: 10px; font-size: 0.78rem; }
+  .cp-see-all { margin-top: 8px; font-size: 0.72rem; }
 
-  .cp-activity { padding: 14px; }
-  .cp-activity .cp-card-title { margin-bottom: 8px; }
-  .cp-timeline span { font-size: 0.8rem; }
-  .cp-timeline time { font-size: 0.68rem; }
+  .cp-activity { padding: 10px 12px; }
+  .cp-activity .cp-card-title { margin-bottom: 6px; }
+  .cp-timeline span { font-size: 0.74rem; }
+  .cp-timeline time { font-size: 0.64rem; }
+
+  .cp-sk { border-radius: 14px; }
+  .cp-sk-hero { height: 280px; }
+  .cp-sk-block { height: 120px; }
 }
 
 @media (max-width: 380px) {
-  .cp-avatar { width: 50px; height: 50px; }
-  .cp-name-row h1 { font-size: 1.05rem; }
-  .cp-contact-btn { padding: 5px 12px; }
+  .cp-hero { padding: 8px 10px; }
+  .cp-avatar { width: 40px; height: 40px; }
+  .cp-name-row h1 { font-size: 0.95rem; }
+  .cp-badge { width: 18px; height: 18px; }
+  .cp-subtitle { font-size: 0.6rem; }
+  .cp-contact-btn { padding: 4px 10px; font-size: 0.66rem; }
+  .cp-stat strong { font-size: 1.1rem; }
+  .cp-stat span { font-size: 0.7rem; }
+  .cp-tab, .cp-tab:hover, .cp-tab.active { font-size: 0.72rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
