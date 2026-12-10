@@ -175,6 +175,19 @@
 .cp-record:hover .cp-record-link svg { transform: translateX(3px); }
 .cp-see-all { display: block; margin: 12px auto 0; font-size: 0.8rem; font-weight: 700; }
 
+/* pagination: round arrow buttons around "Page 1 of 2" */
+.cp-pager { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 16px 0 4px; }
+.cp-pager-label { min-width: 96px; text-align: center; font-size: 1.05rem; font-weight: 700; color: var(--cp-forest); }
+.cp-pager-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 44px; height: 44px; padding: 0;
+  border: 2px solid var(--cp-forest); border-radius: 50%;
+  background: transparent; color: var(--cp-forest); cursor: pointer;
+  transition: background 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+.cp-pager-btn:hover:not(:disabled) { background: rgba(31, 74, 37, 0.12); transform: translateY(-1px); }
+.cp-pager-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
 /* recent activity (a dated timeline) */
 .cp-activity { padding: 16px 20px 20px; }
 .cp-activity .cp-card-title { margin-bottom: 14px; }
@@ -254,6 +267,10 @@
   .cp-record-link { gap: 3px; font-size: 0.68rem; }
   .cp-hide-sm { display: none; }
   .cp-see-all { margin-top: 8px; font-size: 0.72rem; }
+  .cp-pager { gap: 12px; margin-top: 10px; }
+  .cp-pager-label { min-width: 78px; font-size: 0.85rem; }
+  .cp-pager-btn { width: 34px; height: 34px; border-width: 1.5px; }
+  .cp-pager-btn svg { width: 16px; height: 16px; }
 
   .cp-activity { padding: 10px 12px; }
   .cp-activity .cp-card-title { margin-bottom: 6px; }
@@ -279,6 +296,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .curator, .cp-panel, .cp-sk { animation: none; }
-  .cp-card, .cp-record, .cp-record-link svg, .cp-contact-btn, .cp-tab, .cp-timeline li::before { transition: none !important; }
-  .cp-record:hover, .cp-contact-btn:hover:not(:disabled) { transform: none; }
+  .cp-card, .cp-record, .cp-record-link svg, .cp-contact-btn, .cp-tab, .cp-pager-btn, .cp-timeline li::before { transition: none !important; }
+  .cp-record:hover, .cp-contact-btn:hover:not(:disabled), .cp-pager-btn:hover:not(:disabled) { transform: none; }
 }

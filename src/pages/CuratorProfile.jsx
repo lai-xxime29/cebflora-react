@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Landmark, Mail, ShieldCheck, User } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Landmark, Mail, ShieldCheck, User } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { monthYear, photosOf } from '../lib/plants';
 import useCountUp from '../lib/useCountUp';
 import '../styles/curator.css';
 
-const PREVIEW_COUNT = 2;
+const PREVIEW_COUNT = 8;
 
 // Ignore a repeat visit to the same profile within this window (guards against
 // double-fired effects and rapid back/forward clicks inflating the counter).
@@ -19,6 +19,13 @@ const fmtDate = (value) =>
     : '';
 
 const joinParts = (parts, sep) => parts.filter(Boolean).join(sep);
+
+const byPlantName = (a, b) =>
+  (a.scientific_name || a.local_name || '').localeCompare(
+    b.scientific_name || b.local_name || '',
+    undefined,
+    { sensitivity: 'base' },
+  );
 
 // Same check the Community page uses, so a bad avatar value never shows a broken image.
 const hasImage = (url) => Boolean(url) && /^(https?:|\/|data:)/.test(String(url));
@@ -97,13 +104,13 @@ export default function CuratorProfile() {
   const [application, setApplication] = useState(null); // latest approved curator_applications row
   const [published, setPublished] = useState([]);
   const [state, setState] = useState('loading'); // loading | ready | missing | error
-  const [showAll, setShowAll] = useState(false);
+  const [page, setPage] = useState(1);
   const [tab, setTab] = useState('intro'); // intro | about
 
   useEffect(() => {
     let cancelled = false;
     setState('loading');
-    setShowAll(false);
+    setPage(1);
     setTab('intro');
 
     (async () => {
@@ -160,6 +167,19 @@ export default function CuratorProfile() {
     return { families: families.size, since };
   }, [published]);
 
+  const sortedPublished = useMemo(
+    () => [...published].sort(byPlantName),
+    [published],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(sortedPublished.length / PREVIEW_COUNT));
+  const safePage = Math.min(page, totalPages);
+
+  const rows = useMemo(
+    () => sortedPublished.slice((safePage - 1) * PREVIEW_COUNT, safePage * PREVIEW_COUNT),
+    [sortedPublished, safePage],
+  );
+
   if (state === 'loading') {
     return (
       <div className="curator" role="status" aria-live="polite">
@@ -206,7 +226,6 @@ export default function CuratorProfile() {
     ],
     ' ',
   );
-  const rows = showAll ? published : published.slice(0, PREVIEW_COUNT);
 
   return (
     <div className="curator">
@@ -311,7 +330,7 @@ export default function CuratorProfile() {
             <span className="cp-pill">Published</span>
           </div>
 
-          {published.length === 0 ? (
+          {sortedPublished.length === 0 ? (
             <p className="empty-text cp-empty">No published records yet.</p>
           ) : (
             <ul className="cp-record-list">
@@ -337,10 +356,32 @@ export default function CuratorProfile() {
             </ul>
           )}
 
-          {published.length > PREVIEW_COUNT && (
-            <button type="button" className="cp-link cp-see-all" onClick={() => setShowAll((v) => !v)}>
-              {showAll ? 'Show fewer records' : 'See all records'}
-            </button>
+          {totalPages > 1 && (
+            <nav className="cp-pager" aria-label="Published records pages">
+              <button
+                type="button"
+                className="cp-pager-btn"
+                aria-label="Previous page"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+
+              <span className="cp-pager-label">
+                Page {safePage} of {totalPages}
+              </span>
+
+              <button
+                type="button"
+                className="cp-pager-btn"
+                aria-label="Next page"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </nav>
           )}
         </section>
       </div>

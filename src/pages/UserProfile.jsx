@@ -1,21 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Landmark, Mail, ShieldCheck, User } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Landmark, Mail, ShieldCheck, User } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
-import { CARD_FIELDS, monthYear } from '../lib/plants';
-import useBookmarks from '../lib/useBookmarks';
-import PlantCard from '../components/PlantCard';
+import { CARD_FIELDS, monthYear, photosOf } from '../lib/plants';
 import '../styles/plants.css';
 import '../styles/style.css';
 import '../styles/dashboard.css';
-import '../styles/curator.css';      // shared look: header, Details box, cards
+import '../styles/curator.css';      // shared look: header, Details box, cards, pagination
 import '../styles/userprofile.css';  // the few extra rules for the bookmarks box
 
 // A member's public profile. It uses the same layout as the curator profile, but the
-// "Records" box is replaced by the plants this member bookmarked, shown with the very same
-// PlantCard + .plant-grid as "My Bookmarked Plants". There are no stats and no recent activity.
+// "Records" box is replaced by the plants this member bookmarked, shown as the same row list
+// (thumbnail, scientific name, local name • family, "View Record") as the curator's Records box.
+// There are no stats and no recent activity.
 
-const PREVIEW_COUNT = 6;
+const PREVIEW_COUNT = 8;
 
 const fmtDate = (value) =>
   value
@@ -23,6 +22,33 @@ const fmtDate = (value) =>
     : '';
 
 const joinParts = (parts, sep) => parts.filter(Boolean).join(sep);
+
+const byPlantName = (a, b) =>
+  (a.scientific_name || a.local_name || '').localeCompare(
+    b.scientific_name || b.local_name || '',
+    undefined,
+    { sensitivity: 'base' },
+  );
+
+// Where a plant record opens. Change this one line if your plant page lives at a different path.
+const recordPath = (plant) => `/plants/${plant.id}`;
+
+// Thumbnail for a row: pull the first uploaded plant_media image, falling back to flat image fields if present.
+function plantThumb(p) {
+  const mediaUrl = photosOf(p)[0]?.url;
+  if (typeof mediaUrl === 'string' && /^(https?:|\/|data:)/.test(mediaUrl)) return mediaUrl;
+
+  const first = (v) => (Array.isArray(v) ? v[0] : v);
+  const candidates = [
+    p.image_url, p.photo_url, p.thumbnail_url, p.thumbnail, p.cover_url, p.cover_image,
+    p.image, p.photo, first(p.images), first(p.photos),
+  ];
+  for (const c of candidates) {
+    const url = c && typeof c === 'object' ? (c.url || c.image_url || c.src) : c;
+    if (typeof url === 'string' && /^(https?:|\/|data:)/.test(url)) return url;
+  }
+  return '';
+}
 
 // Same check the Community page uses, so a bad avatar value never shows a broken image.
 const hasImage = (url) => Boolean(url) && /^(https?:|\/|data:)/.test(String(url));
@@ -70,21 +96,18 @@ export default function UserProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // The heart on each card reflects the person VIEWING the page, not the profile's owner.
-  const { ids: savedIds, toggle } = useBookmarks();
-
   const [member, setMember] = useState(null);
   const [application, setApplication] = useState(null); // latest approved curator_applications row, if any
   const [bookmarks, setBookmarks] = useState([]);
   const [bookmarksFailed, setBookmarksFailed] = useState(false);
   const [state, setState] = useState('loading'); // loading | ready | missing | error
-  const [showAll, setShowAll] = useState(false);
+  const [page, setPage] = useState(1);
   const [tab, setTab] = useState('intro'); // intro | about
 
   useEffect(() => {
     let cancelled = false;
     setState('loading');
-    setShowAll(false);
+    setPage(1);
     setTab('intro');
     setBookmarksFailed(false);
 
@@ -131,9 +154,17 @@ export default function UserProfile() {
     return () => { cancelled = true; };
   }, [id]);
 
+  const sortedBookmarks = useMemo(
+    () => [...bookmarks].sort(byPlantName),
+    [bookmarks],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(sortedBookmarks.length / PREVIEW_COUNT));
+  const safePage = Math.min(page, totalPages);
+
   const rows = useMemo(
-    () => (showAll ? bookmarks : bookmarks.slice(0, PREVIEW_COUNT)),
-    [bookmarks, showAll],
+    () => sortedBookmarks.slice((safePage - 1) * PREVIEW_COUNT, safePage * PREVIEW_COUNT),
+    [sortedBookmarks, safePage],
   );
 
   if (state === 'loading') {
@@ -163,7 +194,7 @@ export default function UserProfile() {
 
   const name = member.full_name || 'Unnamed member';
   const affiliation = application?.affiliation;
-  const count = bookmarks.length;
+  const count = sortedBookmarks.length;
   const subtitle = `Member since ${monthYear(member.created_at)}`;
   // the bio the member wrote themselves; the generated summary below is only a fallback
   const aboutSaved = typeof member.about === 'string' ? member.about.trim() : '';
@@ -178,8 +209,6 @@ export default function UserProfile() {
 
   return (
     <div className="curator up">
-      
-
       {/* ---------- header and details ---------- */}
       <section className="cp-card cp-hero" aria-label={`${name}'s profile`}>
         <header className="cp-top">
@@ -278,19 +307,65 @@ export default function UserProfile() {
         ) : count === 0 ? (
           <p className="empty-text up-msg">No bookmarked plants yet.</p>
         ) : (
-          <div className="up-grid">
-            <div className="plant-grid">
-              {rows.map((p) => (
-                <PlantCard key={p.id} plant={p} saved={savedIds.has(p.id)} onToggleSave={toggle} />
-              ))}
-            </div>
-          </div>
+          <ul className="cp-record-list">
+            {rows.map((p) => {
+              const thumb = plantThumb(p);
+              const title = p.scientific_name || p.local_name || 'Unnamed plant';
+              const sub = joinParts([p.local_name || p.common_name, p.family], ' • ');
+              return (
+                <li key={p.id}>
+                  <Link className="cp-record" to={recordPath(p)}>
+                    <span className="cp-thumb" aria-hidden="true">
+                      {thumb && (
+                        <img
+                          src={thumb}
+                          alt=""
+                          loading="lazy"
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                      )}
+                    </span>
+                    <span className="cp-record-text">
+                      <strong>{title}</strong>
+                      {sub && <span>{sub}</span>}
+                    </span>
+                    <span className="cp-record-link">
+                      <span className="cp-hide-sm">View Record</span>
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
-        {!bookmarksFailed && count > PREVIEW_COUNT && (
-          <button type="button" className="cp-link cp-see-all" onClick={() => setShowAll((v) => !v)}>
-            {showAll ? 'Show fewer plants' : 'See all bookmarked plants'}
-          </button>
+        {!bookmarksFailed && totalPages > 1 && (
+          <nav className="cp-pager" aria-label="Bookmarked plants pages">
+            <button
+              type="button"
+              className="cp-pager-btn"
+              aria-label="Previous page"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+
+            <span className="cp-pager-label">
+              Page {safePage} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              className="cp-pager-btn"
+              aria-label="Next page"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </nav>
         )}
       </section>
     </div>
