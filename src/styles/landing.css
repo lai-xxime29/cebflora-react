@@ -554,7 +554,7 @@ footer .brand-logo {
   .p { transform: none; font-size: 0.72rem; margin: 2px 0 0; }
   .nav-wrapper { text-align: right; }
 
-  .hero { padding: 16px 24px 40px; min-height: 60dvh; animation-duration: 1s; }
+  .hero { padding: 48px 24px 64px; min-height: 60dvh; animation-duration: 1s; }
   .hero-content { max-width: 100%; margin: 0 auto; text-align: center; transform: none; }
   .hero h1 { transform: none; font-size: clamp(1.9rem, 8.5vw, 2.6rem); margin: 0 0 12px; }
   .hero p { font-size: 0.95rem; margin-bottom: 20px; }
@@ -640,7 +640,11 @@ footer .brand-logo {
     max-width: none;
   }
 
-  .section2.section-experience { padding: calc(55 * var(--xu)) calc(48 * var(--xu)); min-height: calc(900 * var(--xu)); }
+  .section2.section-experience {
+    --exp-pad: 36px;  /* extra vertical padding top and bottom */
+    padding: calc(55 * var(--xu) + var(--exp-pad)) calc(48 * var(--xu));
+    min-height: calc(900 * var(--xu));
+  }
 
   .h2loc { left: calc(165 * var(--xu)); top: calc(40 * var(--xu)); gap: calc(150 * var(--xu)); }
   .sec3 { font-size: calc(64 * var(--xu)); }
@@ -700,7 +704,7 @@ footer .brand-logo {
   }
 
   .v-line {
-    top: calc(260 * var(--xu));
+    top: calc(260 * var(--xu) + var(--exp-pad, 0px));  /* moves down with the section's extra top padding */
     left: calc(140 * var(--xu));
     width: max(1px, calc(3 * var(--xu)));
     height: calc(600 * var(--xu));
@@ -732,6 +736,15 @@ footer .brand-logo {
   footer .brand-logo { display: none; }          /* the logo/icon above the footer columns */
   footer .brand-name, footer .brand-tagline { transform: none; text-align: center; }
 
+  /* slightly smaller buttons: Start Your Journey / Create an account */
+  .hero .btn-primary,
+  .section4 .btn-primary {
+    padding: 10px 22px;
+    font-size: 0.9rem;
+    line-height: 1.2;
+    min-width: 0;
+  }
+
   /* a hover-zoom sticks after a tap on phones; keep the button's resting position */
   .hero .btn-primary:hover, .section4 .btn-primary:hover { transform: translateY(20%); }
   footer .footer-bottom { top: 0; margin-top: 4px; padding-top: 8px; font-size: 0.68rem; letter-spacing: 0.3px; }
@@ -740,7 +753,7 @@ footer .brand-logo {
 /* small phones */
 @media (max-width: 400px) {
   .navbar { padding: 10px 16px; }
-  .hero { padding: 12px 16px 36px; }
+  .hero { padding: 40px 16px 56px; }
   .section2:not(.section-experience) { padding-left: 16px; padding-right: 16px; }
   .section4 { padding-left: 16px; padding-right: 16px; }
   footer { padding: 18px 12px 10px; gap: 12px 8px; }
