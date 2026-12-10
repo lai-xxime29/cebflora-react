@@ -579,3 +579,17 @@ html:has(.admin-root) body {
   overflow-x: clip;
   overscroll-behavior-x: none;
 }
+
+/* admin pages fill the screen; only the admin area scrolls, up and down */
+html:has(.admin-root),
+html:has(.admin-root) body {
+  overflow: hidden;
+}
+.admin-root {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  z-index: 1000;
+}
