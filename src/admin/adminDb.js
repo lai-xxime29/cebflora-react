@@ -48,6 +48,7 @@ function buildEvents({ users, apps, plants, views, logs }) {
 }
 
 function makeSupabaseDb() {
+  
   const U = SCHEMA.users, A = SCHEMA.apps, R = SCHEMA.records, V = SCHEMA.views, L = SCHEMA.activity;
   const ok = ({ data, error }) => { if (error) throw error; return data; };
   // A table that does not exist yet (like curator_profile_views) should show an empty list, not crash.
@@ -55,12 +56,14 @@ function makeSupabaseDb() {
   const optional = async q => { const { data, error } = await q; if (error) { if (missing(error)) return []; throw error; } return data || []; };
   const count = async q => { const { count: n, error } = await q; if (error) throw error; return n || 0; };
 
-  const toUser = r => ({ id: r[U.id], name: r[U.name] || r[U.email] || 'Unnamed user', email: r[U.email] || '', role: r[U.role] || null, avatar: r[U.avatar] || '' });
+  const toUser = r => ({ id: r[U.id], name: r[U.name] || r[U.email] || 'Unnamed user', email: r[U.email] || '', role: r[U.role] || null, profileViews: Number(r.profile_views) || 0 });
   const toApp = r => ({ id: r[A.id], userId: r[A.user], docs: parseDocs(r[A.docs]), status: r[A.status],
     affiliation: r[A.affiliation] || '', submittedAt: r[A.submitted] || null, reviewedAt: r[A.reviewedAt] || null });
-  const toRec = r => ({ id: r[R.id], sci: r[R.sci], family: r[R.family], genus: r[R.genus], local: r[R.local],
-    zone: r[R.zone], status: r[R.status], publisher: r[R.publisher] == null ? null : r[R.publisher], updatedAt: r[R.updated] || null });
-
+ const toRec = r => ({ id: r[R.id], sci: r[R.sci], family: r[R.family], genus: r[R.genus], local: r[R.local],
+  zone: r[R.zone], status: r[R.status], publisher: r[R.publisher] == null ? null : r[R.publisher],
+  updatedAt: r[R.updated] || null,
+  views: Number(r.view_count ?? r.views ?? r.views_count ?? 0) || 0 });
+  
   const users = async () => ok(await sb.from(U.table).select('*').order(U.name)).map(toUser);
   const apps = async () => ok(await sb.from(A.table).select('*')).map(toApp);
   const records = async () => ok(await sb.from(R.table).select('*').order(R.sci)).map(toRec);
@@ -79,6 +82,7 @@ function makeSupabaseDb() {
     if (!rows || !rows.length) throw new Error('The decision was not saved. Check the admin policies in supabase-admin-dashboard.sql.');
   };
 
+  
   return {
     demo: false,
     async me() {

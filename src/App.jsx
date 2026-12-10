@@ -69,7 +69,7 @@ export default function App() {
       </Route>
 
       {/* Curators + admins only */}
-      <Route element={<ProtectedRoute allowedRoles={['curator', 'admin']} />}>
+      <Route element={<ProtectedRoute allowedRoles={['curator']} />}>
         <Route element={<DashboardLayout />}>
           <Route path="/manage" element={<ManagePlants />} />
           <Route path="/manage/new" element={<PlantEdit />} />

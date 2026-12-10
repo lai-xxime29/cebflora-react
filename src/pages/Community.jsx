@@ -278,7 +278,8 @@ export default function Community() {
           plants: mine.plants,
           // a curator's views = views on their records + visits to their profile page
           views: mine.views + (Number(p.profile_views) || 0),
-          isCurator: p.role === 'curator' || p.role === 'admin' || approvedIds.has(p.id),
+          // admins are never listed as curators, even if they also have an approved application
+          isCurator: p.role !== 'admin' && (p.role === 'curator' || approvedIds.has(p.id)),
         };
       }),
     [data.profiles, perUser, affiliationOf, approvedIds],
