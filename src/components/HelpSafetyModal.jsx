@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient'; // adjust path to your Supabase client
+import { deleteReports } from '../lib/reportActions';
+import ReportDeleteConfirm from './ReportDeleteConfirm';
 import {
   REPORT_TYPES,
   STATUS_LABELS,
@@ -32,6 +34,12 @@ export default function HelpSafetyModal({ open, onClose }) {
   const [loadingMine, setLoadingMine] = useState(false);
   const [mineError, setMineError] = useState('');
   const [selected, setSelected] = useState(null);
+  const [notice, setNotice] = useState('');
+
+  // Delete: confirm = null | { mode: 'one' | 'all', ids: [...], report? }
+  const [confirm, setConfirm] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   // Reset everything each time the popup opens
   useEffect(() => {
@@ -47,13 +55,23 @@ export default function HelpSafetyModal({ open, onClose }) {
     setMyReports([]);
     setMineError('');
     setSelected(null);
+    setNotice('');
+    setConfirm(null);
+    setDeleting(false);
+    setDeleteError('');
   }, [open]);
 
   // Close on Escape (not while a submit is running) and lock page scroll
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape' && !submitting) onClose();
+      if (e.key !== 'Escape' || submitting || deleting) return;
+      if (confirm) {
+        setConfirm(null);
+        setDeleteError('');
+        return;
+      }
+      onClose();
     };
     document.addEventListener('keydown', onKey);
     const previousOverflow = document.body.style.overflow;
@@ -62,7 +80,7 @@ export default function HelpSafetyModal({ open, onClose }) {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, submitting, onClose]);
+  }, [open, submitting, deleting, confirm, onClose]);
 
   const loadMine = useCallback(async () => {
     setLoadingMine(true);
@@ -213,13 +231,56 @@ export default function HelpSafetyModal({ open, onClose }) {
     setTab('mine');
   }
 
+  function askDeleteOne(report) {
+    setDeleteError('');
+    setConfirm({ mode: 'one', ids: [report.id], report });
+  }
+
+  function askDeleteAll() {
+    if (myReports.length === 0) return;
+    setDeleteError('');
+    setConfirm({ mode: 'all', ids: myReports.map((r) => r.id) });
+  }
+
+  function cancelDelete() {
+    if (deleting) return;
+    setConfirm(null);
+    setDeleteError('');
+  }
+
+  async function runDelete() {
+    if (!confirm || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const result = await deleteReports(confirm.ids);
+      let message =
+        result.deleted === 1 ? 'Report deleted.' : `${result.deleted} reports deleted.`;
+      if (result.deleted < result.requested) {
+        message = `${result.deleted} of ${result.requested} reports were deleted. The rest couldn't be removed.`;
+      }
+      if (result.proofWarning) message += ` ${result.proofWarning}`;
+      setNotice(message);
+      setConfirm(null);
+      setSelected(null);
+      await loadMine();
+    } catch (err) {
+      setDeleteError(
+        err && err.message
+          ? err.message
+          : 'Something went wrong while deleting. Check your connection and try again.'
+      );
+    }
+    setDeleting(false);
+  }
+
   if (!open) return null;
 
   return (
     <div
       className="hs-overlay"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !submitting) onClose();
+        if (e.target === e.currentTarget && !submitting && !deleting && !confirm) onClose();
       }}
     >
       <div className="hs-modal" role="dialog" aria-modal="true" aria-labelledby="hs-title">
@@ -230,7 +291,7 @@ export default function HelpSafetyModal({ open, onClose }) {
             className="hs-close"
             aria-label="Close Help and Safety"
             onClick={onClose}
-            disabled={submitting}
+            disabled={submitting || deleting}
           >
             <X size={18} strokeWidth={2.25} aria-hidden="true" />
           </button>
@@ -243,7 +304,7 @@ export default function HelpSafetyModal({ open, onClose }) {
             aria-selected={tab === 'file'}
             className={`hs-tab ${tab === 'file' ? 'is-active' : ''}`}
             onClick={() => setTab('file')}
-            disabled={submitting}
+            disabled={submitting || deleting}
           >
             File a Report
           </button>
@@ -254,9 +315,10 @@ export default function HelpSafetyModal({ open, onClose }) {
             className={`hs-tab ${tab === 'mine' ? 'is-active' : ''}`}
             onClick={() => {
               setSelected(null);
+              setNotice('');
               setTab('mine');
             }}
-            disabled={submitting}
+            disabled={submitting || deleting}
           >
             My Reports
           </button>
@@ -388,6 +450,11 @@ export default function HelpSafetyModal({ open, onClose }) {
           {/* ---------- MY REPORTS: LIST ---------- */}
           {tab === 'mine' && !selected && (
             <div>
+              {notice && (
+                <p className="hs-notice" role="status">
+                  {notice}
+                </p>
+              )}
               {loadingMine && (
                 <div role="status" aria-live="polite">
                   <span className="hs-sr">Loading your reports…</span>
@@ -420,21 +487,47 @@ export default function HelpSafetyModal({ open, onClose }) {
                 </p>
               )}
               {!loadingMine && !mineError && myReports.length > 0 && (
-                <ul className="hs-list">
-                  {myReports.map((r) => (
-                    <li key={r.id}>
-                      <button type="button" className="hs-row" onClick={() => setSelected(r)}>
-                        <span className="hs-row-main">
-                          <span className="hs-row-title">{typeLabel(r.report_type)}</span>
-                          <span className="hs-row-sub">{formatDate(r.created_at)}</span>
-                        </span>
-                        <span className={`hs-pill hs-pill-${r.status}`}>
-                          {STATUS_LABELS[r.status] || r.status}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <div className="hs-toolbar">
+                    <span className="hs-toolbar-count">
+                      {myReports.length} {myReports.length === 1 ? 'report' : 'reports'}
+                    </span>
+                    <button type="button" className="hs-link hs-link-danger" onClick={askDeleteAll}>
+                      Delete all
+                    </button>
+                  </div>
+                  <ul className="hs-list">
+                    {myReports.map((r) => (
+                      <li key={r.id} className="hs-row-wrap">
+                        <button
+                          type="button"
+                          className="hs-row"
+                          onClick={() => {
+                            setNotice('');
+                            setSelected(r);
+                          }}
+                        >
+                          <span className="hs-row-main">
+                            <span className="hs-row-title">{typeLabel(r.report_type)}</span>
+                            <span className="hs-row-sub">{formatDate(r.created_at)}</span>
+                          </span>
+                          <span className={`hs-pill hs-pill-${r.status}`}>
+                            {STATUS_LABELS[r.status] || r.status}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="hs-row-delete"
+                          title="Delete report"
+                          aria-label={`Delete ${typeLabel(r.report_type)} report from ${formatDate(r.created_at)}`}
+                          onClick={() => askDeleteOne(r)}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </div>
           )}
@@ -469,9 +562,39 @@ export default function HelpSafetyModal({ open, onClose }) {
                   )}
                 </>
               )}
+
+              <div className="hs-danger-zone">
+                <button
+                  type="button"
+                  className="hs-btn hs-btn-danger"
+                  onClick={() => askDeleteOne(selected)}
+                >
+                  <Trash2 size={15} aria-hidden="true" /> Delete report
+                </button>
+              </div>
             </div>
           )}
         </div>
+
+        {confirm && (
+          <ReportDeleteConfirm
+            title={
+              confirm.mode === 'all'
+                ? `Delete all ${confirm.ids.length} ${confirm.ids.length === 1 ? 'report' : 'reports'}?`
+                : 'Delete this report?'
+            }
+            message={
+              confirm.mode === 'all'
+                ? "Every report you filed will be permanently deleted, along with its proof file. Admins will no longer see them. This can't be undone."
+                : "This report and its proof file will be permanently deleted. Admins will no longer see it. This can't be undone."
+            }
+            confirmLabel={confirm.mode === 'all' ? 'Delete all' : 'Delete report'}
+            busy={deleting}
+            error={deleteError}
+            onConfirm={runDelete}
+            onCancel={cancelDelete}
+          />
+        )}
       </div>
     </div>
   );
