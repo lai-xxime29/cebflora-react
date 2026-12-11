@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { STATUS_LABELS, MIN_DESCRIPTION, typeLabel, formatDate, isImagePath } from '../../lib/reportConstants';
+import { deleteReports } from '../../lib/reportActions';
 import { CONFIG } from '../adminConfig';
+import DeleteReportsDialog from '../DeleteReportsDialog';
 import { Skeleton, useAdminUI } from '../ui';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUS_CLASS = { pending: 'adm-st-pending', resolved: 'adm-st-approved', unresolved: 'adm-st-declined' };
 
 // Lives at /admin/help/:id. Flow: read the report -> decide + write a reason -> confirmation.
+// Admins can also delete the report (and its proof file) from here.
 export default function HelpSafetyDetail() {
   const { id } = useParams();
   const ui = useAdminUI();
@@ -24,6 +28,12 @@ export default function HelpSafetyDetail() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(null); // { status }
+
+  // Delete
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleted, setDeleted] = useState(null); // { warning }
   const alive = useRef(true);
 
   useEffect(() => {
@@ -38,9 +48,18 @@ export default function HelpSafetyDetail() {
     setLoadError('');
     setReport(null);
     setDone(null);
+    setDeleted(null);
+    setConfirmOpen(false);
+    setDeleteError('');
     setDecision('');
     setReason('');
     setFormError('');
+    // a link like /admin/help/undefined (or any non-report id) never reaches the database
+    if (!UUID_RE.test(String(id || ''))) {
+      setLoadError('This link doesn’t point to a specific report. It may come from a notification about a report that has since been deleted. Go back to the reports list to see what’s there.');
+      setLoading(false);
+      return () => { live = false; };
+    }
     (async () => {
       try {
         const { data, error } = await supabase
@@ -130,6 +149,24 @@ export default function HelpSafetyDetail() {
     if (alive.current) setSaving(false);
   }
 
+  async function runDelete() {
+    if (!report || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const result = await deleteReports([report.id]);
+      if (!alive.current) return;
+      setConfirmOpen(false);
+      setDeleted({ warning: result.proofWarning || '' });
+      if (typeof ui.refreshStats === 'function') ui.refreshStats(); // updates the Pending Reports counter + nav badge
+    } catch (err) {
+      if (alive.current) {
+        setDeleteError(err && err.message ? err.message : 'Something went wrong while deleting. Check your connection and try again.');
+      }
+    }
+    if (alive.current) setDeleting(false);
+  }
+
   if (loading) return <Skeleton rows={5} />;
 
   if (loadError || !report) {
@@ -137,6 +174,26 @@ export default function HelpSafetyDetail() {
       <>
         <Link className="adm-back" to={listPath}>Back to reports</Link>
         <div className="adm-error" role="alert">{loadError || 'This report couldn’t be loaded.'}</div>
+      </>
+    );
+  }
+
+  // ----- report deleted -----
+  if (deleted) {
+    return (
+      <>
+        <Link className="adm-back" to={listPath}>Back to reports</Link>
+        <div className="adm-card adm-success" role="status">
+          <div className="adm-success-icon" aria-hidden="true">✓</div>
+          <h2>Report deleted</h2>
+          <p className="adm-muted">
+            The report and its proof file were permanently deleted. The reporter was not notified.
+            {deleted.warning ? ` ${deleted.warning}` : ''}
+          </p>
+          <div className="adm-actions" style={{ justifyContent: 'center' }}>
+            <Link className="adm-btn adm-btn-gold" to={listPath}>Back to reports</Link>
+          </div>
+        </div>
       </>
     );
   }
@@ -190,6 +247,17 @@ export default function HelpSafetyDetail() {
           {report.proof_path && proofUrl && !isImagePath(report.proof_path) && (
             <a className="adm-btn adm-btn-gold" href={proofUrl} target="_blank" rel="noopener noreferrer">Open proof file</a>
           )}
+
+          <div className="adm-actions">
+            <button
+              type="button"
+              className="adm-btn adm-btn-danger"
+              onClick={() => { setDeleteError(''); setConfirmOpen(true); }}
+              disabled={saving || deleting}
+            >
+              Delete report
+            </button>
+          </div>
         </div>
 
         <div className="adm-card">
@@ -253,6 +321,18 @@ export default function HelpSafetyDetail() {
           )}
         </div>
       </div>
+
+      {confirmOpen && (
+        <DeleteReportsDialog
+          title="Delete this report?"
+          message={`The ${typeLabel(report.report_type)} report from ${report.reporter_email || 'an unknown reporter'} and its proof file will be permanently deleted. The reporter won’t be notified. This can’t be undone.`}
+          confirmLabel="Delete report"
+          busy={deleting}
+          error={deleteError}
+          onConfirm={runDelete}
+          onCancel={() => { if (!deleting) { setConfirmOpen(false); setDeleteError(''); } }}
+        />
+      )}
     </>
   );
 }
